@@ -1,16 +1,16 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import folium
-from streamlit_folium import st_folium
 import sqlite3
 from datetime import datetime, timedelta
 import sys
 import os
+from pathlib import Path
 
-# Dynamic path resolution to import Backend/survey.py
+# Dynamic path resolution to import Backend/survey.py and Backend/api.py
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Backend')))
 import survey  # Import our math scoring engine
+import resident
 
 # Set page configuration with a premium look
 st.set_page_config(
@@ -21,276 +21,13 @@ st.set_page_config(
 )
 
 # ---------------------------------------------------------
-# 1. PREMIUM GLASSMORPHISM THEME & STYLING (DYNAMIC DARK/LIGHT)
+# 1. SHARED COLOURS AND PAGE STYLES
 # ---------------------------------------------------------
-if "theme_mode" not in st.session_state:
-    st.session_state["theme_mode"] = "Dark Mode"
-
-gold_color = "#FCD116"
-red_color = "#CE1126"
-charcoal_color = "#1A1D20"
-light_gray = "#F4F6F8"
-black_color = "#000000"
-
-if st.session_state["theme_mode"] == "Dark Mode":
-    st.markdown("""
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,600;1,400&display=swap');
-        
-        :root {
-            --text-main: #F4F6F8;
-            --text-muted: var(--text-muted);
-            --text-dim: var(--text-dim);
-        }
-        
-        html, body, [class*="css"] {
-            font-family: 'Outfit', sans-serif;
-        }
-        
-        .stApp {
-            background: #1A1D20;
-            color: #F4F6F8;
-        }
-        
-        [data-testid="stSidebar"] {
-            background: #000000 !important;
-            border-right: 1px solid rgba(252, 209, 22, 0.15) !important;
-        }
-        
-        [data-testid="stSidebar"] * {
-            color: #F4F6F8 !important;
-        }
-        
-        /* Ensure selectbox text has perfect dark contrast on its white background */
-        div[data-baseweb="select"] * {
-            color: #1A1D20 !important;
-        }
-        
-        /* Make standard input widget labels fully readable in Dark Mode */
-        label p {
-            color: #F4F6F8 !important;
-            font-weight: 600 !important;
-        }
-        
-        div[data-testid="stSidebarUserContent"] .stRadio label {
-            color: #F4F6F8 !important;
-        }
-        
-        .glass-card {
-            background: rgba(0, 0, 0, 0.4);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(252, 209, 22, 0.15);
-            border-radius: 16px;
-            padding: 24px;
-            margin-bottom: 20px;
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
-            transition: all 0.3s ease-in-out;
-            color: #F4F6F8 !important;
-        }
-        
-        .glass-card:hover {
-            border: 1px solid rgba(252, 209, 22, 0.35);
-            box-shadow: 0 12px 40px 0 rgba(252, 209, 22, 0.08);
-            transform: translateY(-2px);
-        }
-        
-        .glass-header {
-            background: linear-gradient(90deg, rgba(252, 209, 22, 0.12) 0%, rgba(206, 17, 38, 0.04) 60%, rgba(0, 0, 0, 0) 100%);
-            border-left: 5px solid #FCD116;
-            border-radius: 4px 16px 16px 4px;
-            padding: 20px;
-            margin-bottom: 25px;
-        }
-        
-        h1 {
-            font-family: 'Outfit', sans-serif;
-            font-weight: 800 !important;
-            letter-spacing: -1px;
-            color: #FCD116 !important;
-            text-shadow: 0px 4px 12px rgba(252, 209, 22, 0.25);
-        }
-        
-        h2, h3 {
-            font-family: 'Outfit', sans-serif;
-            font-weight: 600 !important;
-            color: #F4F6F8 !important;
-        }
-        
-        .subtitle {
-            font-family: 'Playfair Display', serif;
-            font-style: italic;
-            font-size: 1.2rem;
-            color: var(--text-muted);
-            margin-top: -15px;
-            margin-bottom: 25px;
-        }
-        
-        .metric-value {
-            font-size: 2.8rem;
-            font-weight: 800;
-            margin: 5px 0;
-            background: linear-gradient(45deg, #FCD116, #CE1126);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        
-        .metric-label {
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #a0aec0;
-        }
-        
-        div.stButton > button:first-child {
-            background: linear-gradient(135deg, #CE1126 0%, #A50F1E 100%) !important;
-            color: #ffffff !important;
-            border: 1px solid #FCD116 !important;
-            font-weight: 600 !important;
-            border-radius: 10px !important;
-            padding: 12px 24px !important;
-            box-shadow: 0 4px 15px rgba(206, 17, 38, 0.3) !important;
-            transition: all 0.3s ease !important;
-        }
-        
-        div.stButton > button:first-child:hover {
-            background: linear-gradient(135deg, #FCD116 0%, #D8B213 100%) !important;
-            color: #1A1D20 !important;
-            border: 1px solid #CE1126 !important;
-            box-shadow: 0 4px 15px rgba(252, 209, 22, 0.4) !important;
-            transform: translateY(-1px) !important;
-        }
-    </style>
-    """, unsafe_allow_html=True)
-else:
-    st.markdown("""
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,600;1,400&display=swap');
-        
-        :root {
-            --text-main: #F4F6F8;
-            --text-muted: var(--text-muted);
-            --text-dim: var(--text-dim);
-        }
-        
-        html, body, [class*="css"] {
-            font-family: 'Outfit', sans-serif;
-        }
-        
-        .stApp {
-            background: #F4F6F8;
-            color: #1A1D20;
-        }
-        
-        [data-testid="stSidebar"] {
-            background: #ffffff !important;
-            border-right: 1px solid rgba(0, 0, 0, 0.08) !important;
-        }
-        
-        [data-testid="stSidebar"] * {
-            color: #1A1D20 !important;
-        }
-        
-        /* Ensure selectbox text has perfect dark contrast */
-        div[data-baseweb="select"] * {
-            color: #1A1D20 !important;
-        }
-        
-        /* Ensure standard input widget labels are dark in Light Mode */
-        label p {
-            color: #1A1D20 !important;
-            font-weight: 600 !important;
-        }
-        
-        div[data-testid="stSidebarUserContent"] .stRadio label {
-            color: #1A1D20 !important;
-        }
-        
-        .glass-card {
-            background: #ffffff;
-            border: 1px solid rgba(26, 29, 32, 0.12);
-            border-radius: 16px;
-            padding: 24px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-            transition: all 0.3s ease-in-out;
-            color: #1A1D20 !important;
-        }
-        
-        .glass-card:hover {
-            border: 1px solid rgba(206, 17, 38, 0.3);
-            box-shadow: 0 8px 30px rgba(206, 17, 38, 0.06);
-            transform: translateY(-2px);
-        }
-        
-        .glass-header {
-            background: linear-gradient(90deg, rgba(252, 209, 22, 0.18) 0%, rgba(206, 17, 38, 0.05) 60%, rgba(0, 0, 0, 0) 100%);
-            border-left: 5px solid #FCD116;
-            border-radius: 4px 16px 16px 4px;
-            padding: 20px;
-            margin-bottom: 25px;
-        }
-        
-        h1 {
-            font-family: 'Outfit', sans-serif;
-            font-weight: 800 !important;
-            letter-spacing: -1px;
-            color: #CE1126 !important;
-            text-shadow: none;
-        }
-        
-        h2, h3 {
-            font-family: 'Outfit', sans-serif;
-            font-weight: 600 !important;
-            color: #1A1D20 !important;
-        }
-        
-        .subtitle {
-            font-family: 'Playfair Display', serif;
-            font-style: italic;
-            font-size: 1.2rem;
-            color: #4a5568;
-            margin-top: -15px;
-            margin-bottom: 25px;
-        }
-        
-        .metric-value {
-            font-size: 2.8rem;
-            font-weight: 800;
-            margin: 5px 0;
-            background: linear-gradient(45deg, #CE1126, #FCD116);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        
-        .metric-label {
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #718096;
-        }
-        
-        div.stButton > button:first-child {
-            background: linear-gradient(135deg, #CE1126 0%, #A50F1E 100%) !important;
-            color: #ffffff !important;
-            border: 1px solid #FCD116 !important;
-            font-weight: 600 !important;
-            border-radius: 10px !important;
-            padding: 12px 24px !important;
-            box-shadow: 0 4px 15px rgba(206, 17, 38, 0.15) !important;
-            transition: all 0.3s ease !important;
-        }
-        
-        div.stButton > button:first-child:hover {
-            background: linear-gradient(135deg, #FCD116 0%, #D8B213 100%) !important;
-            color: #ffffff !important;
-            border: 1px solid #CE1126 !important;
-            box-shadow: 0 4px 15px rgba(252, 209, 22, 0.2) !important;
-            transform: translateY(-1px) !important;
-        }
-    </style>
-    """, unsafe_allow_html=True)
-
+st.session_state.setdefault("theme_mode", "Light Mode")
+is_dark = st.session_state["theme_mode"] == "Dark Mode"
+theme_name = "dark" if is_dark else "light"
+stylesheet = Path(__file__).with_name("theme.css").read_text(encoding="utf-8")
+st.html(f'<style>{stylesheet}</style><span hidden class="sttb-{theme_name}"></span>')
 
 # ---------------------------------------------------------
 # 2. PDPA-COMPLIANT DATABASE ARCHITECTURE (SQLite)
@@ -329,6 +66,11 @@ def init_db():
     )
     """)
     
+    # Older pilot and imported records keep NULL when the instrument is unknown.
+    cursor.execute("BEGIN IMMEDIATE")
+    if "instrument_version" not in {row[1] for row in cursor.execute("PRAGMA table_info(survey_responses)")}:
+        cursor.execute("ALTER TABLE survey_responses ADD COLUMN instrument_version TEXT")
+
     # 3. Computed Index Scores Table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS computed_scores (
@@ -502,6 +244,10 @@ def seed_database_if_empty():
 
 def save_survey_submission(demographics, answers):
     """Saves a raw submission, calculates scores, and returns results dict."""
+    required = {question["code"] for question in survey.QUESTIONS}
+    if set(answers) != required or any(type(v) is not int or not 1 <= v <= 5 for v in answers.values()):
+        st.error(resident.tr("Answer all 75 questions before submitting.", "Jawab semua 75 soalan sebelum menghantar."))
+        return None
     conn = get_db_connection()
     cursor = conn.cursor()
     
@@ -520,9 +266,9 @@ def save_survey_submission(demographics, answers):
         # 3. Save raw answers as JSON
         import json
         cursor.execute("""
-        INSERT INTO survey_responses (respondent_id, responses_json)
-        VALUES (?, ?)
-        """, (resp_id, json.dumps(answers)))
+        INSERT INTO survey_responses (respondent_id, responses_json, instrument_version)
+        VALUES (?, ?, ?)
+        """, (resp_id, json.dumps(answers), resident.INSTRUMENT))
         
         # 4. Save computed results
         cursor.execute("""
@@ -575,7 +321,7 @@ init_db()
 
 # Initialize session state for navigation
 if "page" not in st.session_state:
-    st.session_state["page"] = "Dashboard"
+    st.session_state["page"] = "Home"
 
 if "language" not in st.session_state:
     st.session_state["language"] = "English"
@@ -594,1292 +340,22 @@ elif "audit" in st.query_params and st.query_params["audit"] == "uts":
 if st.session_state.get("language") == "Bahasa Malaysia":
     st.session_state["language"] = "Bahasa Melayu"
 
-# Dynamic Multilanguage Translation Dictionary (English and Bahasa Melayu only)
-TRANSLATIONS = {
-    "English": {
-        "overview": "Overview",
-        "survey": "Survey",
-        "dashboard": "Main Page",
-        "map": "Map",
-        "help": "Help",
-        "admin": "Admin"
-    },
-    "Bahasa Melayu": {
-        "overview": "Ringkasan",
-        "survey": "Soal Selidik",
-        "dashboard": "Halaman Utama",
-        "map": "Peta Kawasan",
-        "help": "Bantuan",
-        "admin": "Admin"
-    }
-}
+lang = st.session_state.language
+resident.navigation()
+page = st.session_state.page
 
-lang = st.session_state.get("language", "English")
-
-# ---------------------------------------------------------
-# 4. TOP NAVIGATION BAR & THEME SYMBOL
-# ---------------------------------------------------------
-# Determine theme variables for navbar styling
-# Determine theme variables for navbar styling
-if st.session_state.get("theme_mode", "Dark Mode") == "Dark Mode":
-    nav_bg = "rgba(22, 22, 26, 0.85)"
-    nav_border = "rgba(255, 199, 44, 0.15)"
-    nav_text = "#a0aec0"
-    nav_shadow = "0 8px 32px 0 rgba(0, 0, 0, 0.4)"
-    active_color = "#FCD116"
-else:
-    nav_bg = "rgba(255, 255, 255, 0.85)"
-    nav_border = "rgba(0, 0, 0, 0.08)"
-    nav_text = "#718096"
-    nav_shadow = "0 8px 32px 0 rgba(0, 0, 0, 0.08)"
-    active_color = "#CE1126"
-
-# Container/styling for unified horizontal navbar strip
-st.markdown(f"""
-<style>
-    /* Styling to make the first stHorizontalBlock a premium unified navbar strip */
-    div[data-testid="stHorizontalBlock"]:first-of-type {{
-        background: {nav_bg} !important;
-        backdrop-filter: blur(12px) !important;
-        -webkit-backdrop-filter: blur(12px) !important;
-        border: 1px solid {nav_border} !important;
-        border-radius: 12px !important;
-        padding: 12px 25px !important;
-        margin-bottom: 30px !important;
-        box-shadow: {nav_shadow} !important;
-        display: flex !important;
-        align-items: center !important;
-    }}
-    
-    /* Center columns vertically in the nav container */
-    div[data-testid="stHorizontalBlock"]:first-of-type > div {{
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-    }}
-    
-    /* Override standard button styling inside the top navbar block to look like premium text links */
-    div[data-testid="stHorizontalBlock"]:first-of-type div.stButton > button {{
-        background: transparent !important;
-        color: {nav_text} !important;
-        border: none !important;
-        box-shadow: none !important;
-        font-family: 'Outfit', sans-serif !important;
-        font-weight: 600 !important;
-        font-size: 1.05rem !important;
-        border-radius: 0px !important;
-        padding: 4px 0px 8px 0px !important;
-        transition: all 0.2s ease-in-out !important;
-        height: auto !important;
-        margin: 0 !important;
-        border-bottom: 3px solid transparent !important;
-    }}
-    
-    /* Highlight the active page/language selection with dynamic word color and a clean golden underline */
-    div[data-testid="stHorizontalBlock"]:first-of-type div.stButton > button[kind="primary"] {{
-        background: transparent !important;
-        color: {active_color} !important;
-        font-weight: 700 !important;
-        box-shadow: none !important;
-        border-bottom: 3px solid {active_color} !important;
-    }}
-    
-    /* Hover effect: text turns white (or dark on light mode) with clean transitions */
-    div[data-testid="stHorizontalBlock"]:first-of-type div.stButton > button:hover {{
-        background: transparent !important;
-        color: {"#ffffff" if st.session_state.get("theme_mode", "Dark Mode") == "Dark Mode" else "#1a1a24"} !important;
-        border-bottom: 3px solid transparent !important;
-    }}
-    
-    /* Retain active border-bottom even on hover */
-    div[data-testid="stHorizontalBlock"]:first-of-type div.stButton > button[kind="primary"]:hover {{
-        border-bottom: 3px solid {active_color} !important;
-        color: {active_color} !important;
-    }}
-</style>
-""", unsafe_allow_html=True)
-
-# Determine dynamic navigation layout based on admin_mode status
-has_admin_tab = st.session_state.get("admin_mode", False)
-
-import base64
-def get_base64_logo():
-    logo_path = "Frontend/sttb_official_logo.png"
-    if os.path.exists(logo_path):
-        with open(logo_path, "rb") as image_file:
-            return base64.b64encode(image_file.read()).decode('utf-8')
-    return ""
-
-logo_base64 = get_base64_logo()
-
-if has_admin_tab:
-    # 8-column layout: Logo block (width 2.2), 4 Menu Buttons (width 1.3, 1.8, 1.5, 1.3), Language (width 0.8), Theme (width 0.5), User Profile Block (width 1.8)
-    nav_cols = st.columns([2.2, 1.3, 1.8, 1.5, 1.3, 0.8, 0.5, 1.8], vertical_alignment="center")
-    menu_options = [
-        ("Dashboard", TRANSLATIONS[lang]["dashboard"]),
-        ("Public Survey Form", TRANSLATIONS[lang]["survey"]),
-        ("Help / Feedback", TRANSLATIONS[lang]["help"]),
-        ("Admin Panel", TRANSLATIONS[lang]["admin"])
-    ]
-    lang_col_idx = 5
-    theme_col_idx = 6
-    profile_col_idx = 7
-    sub_strip_widths = [5.6, 1.0, 1.2]
-else:
-    # 7-column layout: Logo block (width 2.2), 3 Menu Buttons (width 1.3, 1.8, 1.5), Language (width 0.8), Theme (width 0.5), User Profile Block (width 1.8)
-    nav_cols = st.columns([2.2, 1.3, 1.8, 1.5, 0.8, 0.5, 1.8], vertical_alignment="center")
-    menu_options = [
-        ("Dashboard", TRANSLATIONS[lang]["dashboard"]),
-        ("Public Survey Form", TRANSLATIONS[lang]["survey"]),
-        ("Help / Feedback", TRANSLATIONS[lang]["help"])
-    ]
-    lang_col_idx = 4
-    theme_col_idx = 5
-    profile_col_idx = 6
-    sub_strip_widths = [4.3, 1.0, 1.2]
-
-# Column 0: Premium STTB Logo and title block matching crop exactly
-with nav_cols[0]:
-    if logo_base64:
-        st.markdown(f"""
-        <div style="display: flex; align-items: center; gap: 12px; margin-top: -2px;">
-            <img src="data:image/png;base64,{logo_base64}" width="42" style="border-radius: 4px;">
-            <div style="font-family: 'Outfit', sans-serif;">
-                <div style="font-size: 0.75rem; color: #a0aec0; font-weight: 500; white-space: nowrap; line-height: 1.2;">
-                    Sarawak Tech-Trust Barometer
-                </div>
-                <div style="font-size: 1.2rem; color: {gold_color}; font-weight: 800; letter-spacing: 0.5px; line-height: 1.1;">
-                    STTB
-                </div>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-    else:
-        st.image("Frontend/sttb_official_logo.png", width=65 if has_admin_tab else 80)
-
-# Columns 1 to N-3: Menu options
-for idx, (page_val, label) in enumerate(menu_options):
-    with nav_cols[idx + 1]:
-        is_active = (st.session_state["page"] == page_val)
-        btn_type = "primary" if is_active else "secondary"
-        if st.button(label, key=f"nav_{page_val}", type=btn_type, use_container_width=True):
-            st.session_state["page"] = page_val
-            st.rerun()
-
-# Language Toggle Column
-with nav_cols[lang_col_idx]:
-    is_lang_menu_open = st.session_state.get("show_lang_options", False)
-    btn_kind = "primary" if is_lang_menu_open else "secondary"
-    if st.button("Language", key="nav_language_toggle", type=btn_kind, use_container_width=True):
-        st.session_state["show_lang_options"] = not is_lang_menu_open
-        st.rerun()
-        
-    if is_lang_menu_open:
-        st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
-        if st.button("English", key="lang_opt_English", type="primary" if lang == "English" else "secondary", use_container_width=True):
-            st.session_state["language"] = "English"
-            st.session_state["show_lang_options"] = False
-            st.rerun()
-        if st.button("Bahasa Melayu", key="lang_opt_Malay", type="primary" if lang == "Bahasa Melayu" else "secondary", use_container_width=True):
-            st.session_state["language"] = "Bahasa Melayu"
-            st.session_state["show_lang_options"] = False
-            st.rerun()
-
-# Theme Toggle Column
-with nav_cols[theme_col_idx]:
-    current_symbol = "☀" if st.session_state["theme_mode"] == "Dark Mode" else "☾"
-    if st.button(current_symbol, key="theme_toggle_btn", use_container_width=True):
-        if st.session_state["theme_mode"] == "Dark Mode":
-            st.session_state["theme_mode"] = "Light Mode"
-        else:
-            st.session_state["theme_mode"] = "Dark Mode"
-        st.rerun()
-
-# Right Column: Premium User Profile and notification bell matching crop exactly
-with nav_cols[profile_col_idx]:
-    profile_bg = "#2c3035" if st.session_state["theme_mode"] == "Dark Mode" else "#edf2f7"
-    profile_text_color = "#ffffff" if st.session_state["theme_mode"] == "Dark Mode" else "#1a202c"
-    profile_sub_text_color = "#a0aec0" if st.session_state["theme_mode"] == "Dark Mode" else "#718096"
-    bell_color = "#a0aec0" if st.session_state["theme_mode"] == "Dark Mode" else "#4a5568"
-    border_color = "#1a1d20" if st.session_state["theme_mode"] == "Dark Mode" else "#ffffff"
-    
-    st.markdown(f"""
-    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 15px; margin-top: -2px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-            <div style="width: 32px; height: 32px; border-radius: 50%; background: {profile_bg}; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, 0.1);">
-                <span style="font-size: 0.9rem; color: var(--text-muted);">👤</span>
-            </div>
-            <div style="font-family: 'Outfit', sans-serif;">
-                <div style="font-size: 0.82rem; font-weight: bold; color: {profile_text_color}; line-height: 1.1;">Profile</div>
-                <div style="font-size: 0.68rem; color: {profile_sub_text_color}; line-height: 1.0; white-space: nowrap;">User: R. K. Adenan</div>
-            </div>
-        </div>
-        <div style="position: relative; cursor: pointer;">
-            <span style="font-size: 1.2rem; color: {bell_color};">🔔</span>
-            <span style="position: absolute; top: -2px; right: -2px; width: 7px; height: 7px; background: #ce1126; border-radius: 50%; border: 1.5px solid {border_color};"></span>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-
-
-
-
-# Get current page selection from session state
-page = st.session_state.get("page", "Dashboard")
-
-# ---------------------------------------------------------
-# ---------------------------------------------------------
-# PAGE 1: WELCOME & OVERVIEW
-# ---------------------------------------------------------
-if page == "Welcome & Overview_obsolete":
-    if lang == "Bahasa Melayu":
-        st.markdown('<div class="glass-header"><h1>Barometer Kepercayaan Teknologi Sarawak (STTB)</h1><div class="subtitle">Kerangka Sosio-Teknikal untuk Pengukuran Kepercayaan Digital di Sarawak</div></div>', unsafe_allow_html=True)
-    else:
-        st.markdown('<div class="glass-header"><h1>Sarawak Tech-Trust Barometer (STTB)</h1><div class="subtitle">A Social-Technical Framework for Digital Trust Measurement in Sarawak</div></div>', unsafe_allow_html=True)
-    
-    col1, col2 = st.columns([3, 2])
-    
-    with col1:
-        if lang == "Bahasa Melayu":
-            st.markdown(f"""
-            <div class="glass-card">
-                <h3>Mengenai Projek</h3>
-                <p><b>Barometer Kepercayaan Teknologi Sarawak (STTB)</b> ialah projek tahun akhir Research and Development(R&D) yang dibangunkan untuk menangani jurang kritikal dalam mengukur dan menjejaki kepercayaan orang ramai terhadap teknologi digital dan institusi di seluruh bahagian pentadbiran di Sarawak.</p>
-                <p>Sejajar secara langsung dengan <b>Strategi Perbadanan Ekonomi Digital Sarawak (SDEC)</b> dan dasar digital kebangsaan, platform ini menyediakan pembuat dasar, penyelidik akademik, dan rakyat dengan penunjuk telus dan masa nyata mengenai cara platform digital mengendalikan privasi data, etika, kebolehcapaian dan keselamatan.</p>
-                <p>Seni bina pemarkahan kami distrukturkan secara saintifik merentasi <b>5 teras tonggak kepercayaan digital</b>, dipetakan terhadap <b>15 pemboleh ubah analisis</b>, dan dikira daripada instrumen tinjauan <b>75-item komprehensif</b> yang berasaskan Teori Institusi sosiologi oleh W. Richard Scott (1995) dan diperhalusi melalui paradigma etika perundangan Islam.</p>
-            </div>
-            """, unsafe_allow_html=True)
-            
-            st.markdown("""
-            <div class="glass-card">
-                <h3>Lima Tonggak Kepercayaan Digital</h3>
-                <p>Setiap tonggak mewakili paksi kritikal penilaian awam:</p>
-                <ul>
-                    <li><b>1. Ketelusan & Kebolehcapaian (Sidq & Tabayyun)</b>: Membuka proses algoritma, dasar bahasa mudah, dan menangani jurang maklumat antara kerajaan dan rakyat.</li>
-                    <li><b>2. Etika & Tanggungjawab (Amanah)</b>: Mempromosikan reka bentuk perisian yang adil, tanpa kecenderungan algoritma, dan pemimpin yang mengambil alih pengurusan kebajikan sivik.</li>
-                    <li><b>3. Privasi & Kawalan (Tajassus & Haya)</b>: Mencegah pencerobohan tanpa kebenaran, memberikan pilihan persetujuan terperinci, dan mengurangkan peletakan jawatan digital.</li>
-                    <li><b>4. Keselamatan & Kebolehpercayaan (Itqan)</b>: Memintasi kecemerlangan teknikal, daya tahan infrastruktur, dan masa henti perkhidmatan yang rendah.</li>
-                    <li><b>5. Inklusi Digital & Kesaksamaan (Adl)</b>: Mengimbangi liputan geografi antara zon bandar dan luar bandar, menyokong literasi digital, dan kebolehcapaian untuk kumpulan terpinggir.</li>
-                </ul>
-            </div>
-            """, unsafe_allow_html=True)
-        else:
-            st.markdown(f"""
-            <div class="glass-card">
-                <h3>About The Project</h3>
-                <p>The <b>Sarawak Tech-Trust Barometer (STTB)</b> is an R&D final year project developed to address the critical gaps in measuring and tracking public trust in digital technologies and institutions across the administrative divisions of Sarawak.</p>
-                <p>Aligning directly with the <b>Sarawak Digital Economy Corporation (SDEC) Strategy</b> and national digital policies, the platform provides policymakers, academic researchers, and citizens with transparent, real-time indicators regarding how digital platforms handle data privacy, ethics, accessibility, and security.</p>
-                <p>Our scoring architecture is scientifically structured across <b>5 core digital trust pillars</b>, mapped against <b>15 analytical variables</b>, and calculated from a comprehensive <b>75-item survey instrument</b> grounded in the sociological Institutional Theory by W. Richard Scott (1995) and refined through the ethical paradigms of Islamic jurisprudence.</p>
-            </div>
-            """, unsafe_allow_html=True)
-            
-            st.markdown("""
-            <div class="glass-card">
-                <h3>The Five Digital Trust Pillars</h3>
-                <p>Each pillar represents a critical axis of public evaluation:</p>
-                <ul>
-                    <li><b>1. Transparency & Accessibility (Sidq & Tabayyun)</b>: Opening algorithmic processes, plain language policies, and addressing information gaps between state and citizen.</li>
-                    <li><b>2. Ethics & Responsibility (Amanah)</b>: Promoting fair software designs, algorithmic non-bias, and leaders taking stewardship of civic welfare.</li>
-                    <li><b>3. Privacy & Control (Tajassus & Haya)</b>: Preventing unauthorized intrusion, giving granular consent options, and mitigating digital resignation.</li>
-                    <li><b>4. Security & Reliability (Itqan)</b>: Ensuring technical excellence, infrastructure resilience, and low service downtime.</li>
-                    <li><b>5. Digital Inclusion & Equity (Adl)</b>: Balancing geographic coverage between urban and rural zones, supporting digital literacy, and accessibility for marginalized groups.</li>
-                </ul>
-            </div>
-            """, unsafe_allow_html=True)
-
-    with col2:
-        # Display current dashboard statistics
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        
-        cursor.execute("SELECT COUNT(*) FROM respondents")
-        total_resp = cursor.fetchone()[0]
-        
-        cursor.execute("SELECT AVG(sttb_index) FROM computed_scores")
-        state_avg = cursor.fetchone()[0]
-        
-        conn.close()
-        
-        if total_resp == 0:
-            if lang == "Bahasa Melayu":
-                st.markdown(f"""
-                <div class="glass-card" style="text-align: center;">
-                    <h3>Metrik Barometer Langsung</h3>
-                    <div style="margin: 20px 0;">
-                        <div class="metric-label">Indeks Kepercayaan Teknologi Sarawak</div>
-                        <div class="metric-value" style="font-size: 2.2rem; color: var(--text-muted); margin: 15px 0;">Menunggu Data</div>
-                        <div class="metric-label" style="color: var(--text-muted); font-weight:bold;">Belum Ada Hantaran</div>
-                    </div>
-                    <p style="font-size:0.85rem; color:var(--text-muted);">
-                        Jadilah responden pertama untuk memulakan barometer kepercayaan digital!
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
-            else:
-                st.markdown(f"""
-                <div class="glass-card" style="text-align: center;">
-                    <h3>Live Barometer Metrics</h3>
-                    <div style="margin: 20px 0;">
-                        <div class="metric-label">Sarawak Tech-Trust Index</div>
-                        <div class="metric-value" style="font-size: 2.2rem; color: var(--text-muted); margin: 15px 0;">Awaiting Data</div>
-                        <div class="metric-label" style="color: var(--text-muted); font-weight:bold;">No Submissions Yet</div>
-                    </div>
-                    <p style="font-size:0.85rem; color:var(--text-muted);">
-                        Be the very first respondent to initialize the digital trust barometer!
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
-        else:
-            t_eval = survey.get_trust_level(state_avg)
-            bm_levels = {
-                "High Trust": "Kepercayaan Tinggi",
-                "Moderate Trust": "Kepercayaan Sederhana",
-                "Low Trust": "Kepercayaan Rendah",
-                "Very Low Trust": "Kepercayaan Sangat Rendah"
-            }
-            level_str = bm_levels.get(t_eval["level"], t_eval["level"]) if lang == "Bahasa Melayu" else t_eval["level"]
-            
-            if lang == "Bahasa Melayu":
-                st.markdown(f"""
-                <div class="glass-card" style="text-align: center;">
-                    <h3>Metrik Barometer Langsung</h3>
-                    <div style="margin: 20px 0;">
-                        <div class="metric-label">Indeks Kepercayaan Teknologi Sarawak</div>
-                        <div class="metric-value">{state_avg:.2f}</div>
-                        <div class="metric-label" style="color: {t_eval['color']}; font-weight:bold;">
-                            {level_str}
-                        </div>
-                    </div>
-                    <p style="font-size:0.85rem; color:var(--text-muted);">
-                        Indeks dikemas kini secara automatik dalam masa nyata apabila respons tinjauan awam baharu direkodkan.
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
-            else:
-                st.markdown(f"""
-                <div class="glass-card" style="text-align: center;">
-                    <h3>Live Barometer Metrics</h3>
-                    <div style="margin: 20px 0;">
-                        <div class="metric-label">Sarawak Tech-Trust Index</div>
-                        <div class="metric-value">{state_avg:.2f}</div>
-                        <div class="metric-label" style="color: {t_eval['color']}; font-weight:bold;">
-                            {t_eval['level']}
-                        </div>
-                    </div>
-                    <p style="font-size:0.85rem; color:var(--text-muted);">
-                        Index updates automatically in real-time as new public survey responses are recorded.
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
-        
-        # Take survey redirect button
-        btn_label = "Mulakan Tinjauan Kepercayaan Digital" if lang == "Bahasa Melayu" else "Begin Digital Trust Survey"
-        if st.button(btn_label, use_container_width=True):
-            st.session_state["page"] = "Public Survey Form"
-            st.rerun()
-        
-        if lang == "Bahasa Melayu":
-            st.markdown("""
-            <div class="glass-card">
-                <h3>Integrasi Kerangka Teori</h3>
-                <p>Skema pangkalan data dan model pemarkahan bipartit kami disintesis di sekitar Tiga Tonggak Institusi W. Richard Scott:</p>
-                <ol>
-                    <li><b>Tonggak Regulatif</b>: Dipetakan kepada peraturan Keselamatan dan Privasi (pematuhan PDPA 2010).</li>
-                    <li><b>Tonggak Normatif</b>: Dipetakan kepada Ketelusan dan Etika (piawaian kebolehpercayaan).</li>
-                    <li><b>Tonggak Budaya-Kognitif</b>: Dipetakan kepada Inklusi Digital (pengagihan adil, literasi digital kognitif).</li>
-                </ol>
-            </div>
-            """, unsafe_allow_html=True)
-        else:
-            st.markdown("""
-            <div class="glass-card">
-                <h3>Theoretical Framework Integration</h3>
-                <p>Our database schema and bipartite scoring models are synthesized around W. Richard Scott's <b>Three Pillars of Institutions</b>:</p>
-                <ol>
-                    <li><b>Regulative Pillar</b>: Mapped to <i>Security</i> and <i>Privacy</i> rules (PDPA 2010 compliance).</li>
-                    <li><b>Normative Pillar</b>: Mapped to <i>Transparency</i> and <i>Ethics</i> (trustworthiness standards).</li>
-                    <li><b>Cultural-Cognitive Pillar</b>: Mapped to <i>Digital Inclusion</i> (fair distribution, cognitive digital literacy).</li>
-                </ol>
-            </div>
-            """, unsafe_allow_html=True)
-
-
-# ---------------------------------------------------------
-# PAGE 2: PUBLIC SURVEY FORM
+if page == "Home":
+    resident.home()
 elif page == "Public Survey Form":
-    if lang == "Bahasa Melayu":
-        st.markdown('<div class="glass-header"><h1>Borang Tinjauan Awam STTB</h1><div class="subtitle">Kerangka Maklum Balas Sivik Tanpa Nama (Patuh PDPA 2010)</div></div>', unsafe_allow_html=True)
-    else:
-        st.markdown('<div class="glass-header"><h1>STTB Public Survey Form</h1><div class="subtitle">Anonymized Civic Feedback Framework (PDPA 2010 Compliant)</div></div>', unsafe_allow_html=True)
-    
-    # Minimalist dynamic QR sharing code on top
-    if lang == "Bahasa Melayu":
-        st.markdown(f"""
-        <div class="glass-card" style="padding: 15px; margin-bottom: 20px;">
-            <h4 style="margin: 0 0 5px 0; color:{gold_color};">Imbas & Kongsi Tinjauan</h4>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 12px 0;">Gunakan kod QR di bawah untuk mengakses dan mengedarkan tinjauan kepercayaan digital ini secara dalam talian!</p>
-        </div>
-        """, unsafe_allow_html=True)
-    else:
-        st.markdown(f"""
-        <div class="glass-card" style="padding: 15px; margin-bottom: 20px;">
-            <h4 style="margin: 0 0 5px 0; color:{gold_color};">Scan & Share Survey</h4>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 12px 0;">Use the QR code below to access and distribute this digital trust survey online!</p>
-        </div>
-        """, unsafe_allow_html=True)
-    
-    qr_col1, qr_col2 = st.columns([1, 4])
-    with qr_col1:
-        target_url = "https://sarawak-tech-trust.streamlit.app"
-        qr_path = "Frontend/sttb_gold_qr.png"
-        qr_base64 = ""
-        if os.path.exists(qr_path):
-            with open(qr_path, "rb") as f:
-                qr_base64 = base64.b64encode(f.read()).decode('utf-8')
-        if qr_base64:
-            st.markdown(f'<img src="data:image/png;base64,{qr_base64}" style="border: 3px solid white; border-radius: 6px; box-shadow: 0 4px 8px rgba(0,0,0,0.3);" width="110" height="110">', unsafe_allow_html=True)
-        else:
-            qr_api_url = f"https://api.qrserver.com/v1/create-qr-code/?size=150x150&color=FCD116&data={target_url}"
-            st.markdown(f'<img src="{qr_api_url}" style="border: 3px solid white; border-radius: 6px; box-shadow: 0 4px 8px rgba(0,0,0,0.3);" width="110" height="110">', unsafe_allow_html=True)
-    with qr_col2:
-        if lang == "Bahasa Melayu":
-            st.markdown(f"""
-            <div style="padding-top: 10px;">
-                <span style="font-size:0.85rem; color:var(--text-muted);"><b>Pautan Langsung:</b></span><br>
-                <a href="{target_url}" target="_blank" style="color:{gold_color}; font-size:1.05rem; font-weight:bold; text-decoration:none;">{target_url}</a>
-                <p style="font-size:0.8rem; color:var(--text-dim); margin-top:5px; margin-bottom:0;">Klik kanan imej kod QR untuk menyimpan atau menyalinnya terus ke dalam slaid tesis atau risalah.</p>
-            </div>
-            """, unsafe_allow_html=True)
-        else:
-            st.markdown(f"""
-            <div style="padding-top: 10px;">
-                <span style="font-size:0.85rem; color:var(--text-muted);"><b>Direct Link:</b></span><br>
-                <a href="{target_url}" target="_blank" style="color:{gold_color}; font-size:1.05rem; font-weight:bold; text-decoration:none;">{target_url}</a>
-                <p style="font-size:0.8rem; color:var(--text-dim); margin-top:5px; margin-bottom:0;">Right-click the QR code image to save or copy it directly into thesis slides or brochures.</p>
-            </div>
-            """, unsafe_allow_html=True)
-    st.markdown("---")
-    
-    if lang == "Bahasa Melayu":
-        st.markdown("""
-        <div class="glass-card">
-            <h3>Arahan</h3>
-            <p>Tinjauan ini mengumpul penilaian anda mengenai alat digital dan platform negeri di Sarawak. <b>Tiada data pengenalan peribadi (PII) disimpan.</b> Sila pilih demografi anda dan jawab soalan di bawah.</p>
-        </div>
-        """, unsafe_allow_html=True)
-    else:
-        st.markdown("""
-        <div class="glass-card">
-            <h3>Instructions</h3>
-            <p>This survey collects your evaluation regarding digital tools and state platforms in Sarawak. <b>No personally identifiable data (PII) is stored.</b> Please select your demographics and answer the questions below.</p>
-        </div>
-        """, unsafe_allow_html=True)
-    
-    # 1. Capture Demographics
-    dem_title = "Langkah 1: Demarkasi Demografi" if lang == "Bahasa Melayu" else "Step 1: Demographic Demarcation"
-    st.markdown(f"<h3 style='color:{gold_color};'>{dem_title}</h3>", unsafe_allow_html=True)
-    
-    age_label = "Kumpulan Umur" if lang == "Bahasa Melayu" else "Age Group"
-    age_group = st.selectbox(age_label, ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"])
-    
-    gender_label = "Jantina" if lang == "Bahasa Melayu" else "Gender"
-    gender_options = ["Lelaki", "Perempuan"] if lang == "Bahasa Melayu" else ["Male", "Female"]
-    gender_selected = st.selectbox(gender_label, gender_options)
-    gender = "Male" if gender_selected in ["Male", "Lelaki"] else "Female"
-    
-    occ_label = "Pekerjaan" if lang == "Bahasa Melayu" else "Occupation"
-    occ_options_en = ["Student", "Civil Servant", "Private Sector", "Self-Employed", "Retired", "Unemployed"]
-    occ_options_bm = ["Pelajar", "Penjawat Awam", "Sektor Swasta", "Bekerja Sendiri", "Pesara", "Tidak Bekerja"]
-    occ_selected = st.selectbox(occ_label, occ_options_bm if lang == "Bahasa Melayu" else occ_options_en)
-    occ_mapping = dict(zip(occ_options_bm, occ_options_en))
-    occupation = occ_mapping.get(occ_selected, occ_selected)
-    
-    div_label = "Bahagian Sarawak" if lang == "Bahasa Melayu" else "Sarawak Division"
-    div_options = list(SARAWAK_DIVISIONS.keys()) + (["Lain-lain"] if lang == "Bahasa Melayu" else ["Others"])
-    div_selected = st.selectbox(div_label, div_options)
-    district = "Others" if div_selected in ["Others", "Lain-lain"] else div_selected
-        
-    st.markdown("---")
-    
-    # 2. Select Survey Type to avoid exhaustion
-    mode_label = "Pilih Mod Tinjauan:" if lang == "Bahasa Melayu" else "Choose Survey Mode:"
-    mode_options = [
-        "Tinjauan Akademik Penuh (75 Soalan - Boleh Dilipat)" if lang == "Bahasa Melayu" else "Full Academic Survey (75 Questions - Collapsible)",
-        "Tinjauan Mini Pantas (15 Soalan - Disyorkan untuk ujian cepat)" if lang == "Bahasa Melayu" else "Rapid Mini-Survey (15 Questions - Recommended for quick testing)"
-    ]
-    survey_type_selected = st.radio(mode_label, mode_options, horizontal=True)
-    survey_type = "75" if "75" in survey_type_selected else "15"
-    
-    survey_answers = {}
-    
-    if "75" in survey_type:
-        sec_title = "Langkah 2: Penilaian Teras Kepercayaan Digital (75 Item)" if lang == "Bahasa Melayu" else "Step 2: Core Digital Trust Evaluation (75 Items)"
-        sec_desc = "Soalan dikategorikan mengikut 5 tonggak utama kepercayaan digital kami. Kembangkan setiap tab untuk menjawab. Skala: 1 = Sangat Tidak Setuju, 5 = Sangat Setuju." if lang == "Bahasa Melayu" else "Questions are categorized by our 5 key digital trust pillars. Expand each tab to answer. Scale: 1 = Strongly Disagree, 5 = Strongly Agree."
-        st.markdown(f"<h3 style='color:{gold_color};'>{sec_title}</h3>", unsafe_allow_html=True)
-        st.write(sec_desc)
-        
-        # We render 5 expanding tabs (one for each pillar)
-        p_codes = ["P1", "P2", "P3", "P4", "P5"]
-        for p_code in p_codes:
-            pillar_info = survey.SURVEY_METADATA["pillars"][p_code]
-            
-            # Localized pillars
-            bm_pillar_names = {
-                "P1": ("Ketelusan & Kebolehcapaian", "Sidq (Kebenaran) & Tabayyun (Pengesahan)"),
-                "P2": ("Etika & Tanggungjawab", "Amanah (Kebolehpercayaan) & Kewalihan (Stewardship)"),
-                "P3": ("Privasi & Kawalan", "Larangan Tajassus (Larangan Mengintip) & Haya (Kehormatan/Kesopanan)"),
-                "P4": ("Keselamatan & Kebolehpercayaan", "Itqan (Kecemerlangan dan Ketepatan)"),
-                "P5": ("Inklusi Digital & Kesaksamaan", "Adl (Keadilan dan Kesaksamaan)")
-            }
-            bm_pillar_defs = {
-                "P1": "Tahap di mana institusi digital di Sarawak bersikap terbuka, jujur, dan mudah diakses dalam penyampaian maklumat penggunaan data, dasar, dan keputusan.",
-                "P2": "Tahap di mana institusi digital di Sarawak mengutamakan tingkah laku beretika, kebertanggungjawaban, dan tadbir urus yang bertanggungjawab melebihi sekadar pematuhan undang-undang.",
-                "P3": "Tahap di mana pengguna merasa diberi kuasa dengan agensi yang bermakna ke atas maklumat peribadi mereka, dilindungi daripada pencerobohan, selaras dengan PDPA 2010.",
-                "P4": "Tahap di mana infrastruktur dan perkhidmatan digital Sarawak dilindungi secara teknikal, berdaya tahan, dan sentiasa tersedia secara konsisten.",
-                "P5": "Tahap di mana perkhidmatan digital, infrastruktur, dan sokongan literasi boleh diakses secara saksama kepada semua komuniti di seluruh Sarawak."
-            }
-            
-            p_name = bm_pillar_names[p_code][0] if lang == "Bahasa Melayu" else pillar_info['name']
-            p_concept = bm_pillar_names[p_code][1] if lang == "Bahasa Melayu" else pillar_info['islamic_concept']
-            p_def = bm_pillar_defs[p_code] if lang == "Bahasa Melayu" else pillar_info['definition']
-            
-            with st.expander(f"Pillar: {p_name} ({p_concept})"):
-                st.write(f"*{p_def}*")
-                
-                # Variables translations mapping for BM
-                bm_var_names = {
-                    "V1.1": "Asimetri Maklumat",
-                    "V1.2": "Pengecualian Digital",
-                    "V1.3": "Penyembunyian Kebenaran",
-                    "V2.1": "Bias Algoritma",
-                    "V2.2": "Kekurangan Kebertanggungjawaban",
-                    "V2.3": "Pecah Amanah",
-                    "V3.1": "Kepasrahan Digital",
-                    "V3.2": "Pencerobohan Tanpa Kebenaran (Tajassus)",
-                    "V3.3": "Kecurian Identiti & Pemalsuan Data",
-                    "V4.1": "Kerapuhan Sistemik",
-                    "V4.2": "Gangguan Perkhidmatan Kerap",
-                    "V4.3": "Jurang Integriti Perisian",
-                    "V5.1": "Liputan Geografi",
-                    "V5.2": "Sokongan Literasi Digital",
-                    "V5.3": "Inklusiviti untuk Kumpulan Terpinggir"
-                }
-                
-                # Group questions by variable inside the expander
-                for var_code, var_name_en in pillar_info["variables"].items():
-                    var_display_name = bm_var_names[var_code] if lang == "Bahasa Melayu" else var_name_en
-                    var_prefix = "Pemboleh Ubah:" if lang == "Bahasa Melayu" else "Variable:"
-                    st.markdown(f"<h4 style='color:{gold_color}; margin-top:20px; margin-bottom:10px;'>Pillar: {p_name} — {var_prefix} {var_display_name}</h4>", unsafe_allow_html=True)
-                    
-                    var_questions = [q for q in survey.QUESTIONS if q["pillar"] == p_code and q["variable"] == var_code]
-                    for q in var_questions:
-                        q_text = survey.QUESTIONS_BM.get(q["code"], q["question"]) if lang == "Bahasa Melayu" else q["question"]
-                        key = f"q_{q['code']}"
-                        
-                        options_list = [
-                            "Sangat Tidak Setuju" if lang == "Bahasa Melayu" else "Strongly Disagree",
-                            "Tidak Setuju" if lang == "Bahasa Melayu" else "Disagree",
-                            "Neutral" if lang == "Bahasa Melayu" else "Neutral",
-                            "Setuju" if lang == "Bahasa Melayu" else "Agree",
-                            "Sangat Setuju" if lang == "Bahasa Melayu" else "Strongly Agree"
-                        ]
-                        
-                        selected_ans = st.radio(
-                            q_text,
-                            options=options_list,
-                            index=2,
-                            horizontal=True,
-                            key=key
-                        )
-                        survey_answers[q["code"]] = options_list.index(selected_ans) + 1
-    else:
-        sec_title = "Langkah 2: Penilaian Teras Kepercayaan Digital (15 Item Perwakilan)" if lang == "Bahasa Melayu" else "Step 2: Core Digital Trust Evaluation (15 Representative Items)"
-        sec_desc = "Tinjauan mini ini mengandungi tepat 1 soalan bagi setiap pemboleh ubah (15 jumlah) yang mewakili skala kerangka kerja lengkap. Purata akan diekstrapolasi secara automatik." if lang == "Bahasa Melayu" else "This mini-survey contains exactly 1 question per variable (15 total) representing the complete framework scale. Averages will be extrapolated automatically."
-        st.markdown(f"<h3 style='color:{gold_color};'>{sec_title}</h3>", unsafe_allow_html=True)
-        st.write(sec_desc)
-        
-        # Interactive printable survey PDF download (Emoji-free)
-        pdf_path = os.path.abspath(os.path.join(os.path.dirname(__file__), 'sttb_rapid_survey.pdf'))
-        if os.path.exists(pdf_path):
-            with open(pdf_path, "rb") as f:
-                pdf_bytes = f.read()
-            dl_label = "Muat Turun Borang Tinjauan PDF (Boleh Dicetak)" if lang == "Bahasa Melayu" else "Download Printable Survey PDF"
-            st.download_button(
-                label=dl_label,
-                data=pdf_bytes,
-                file_name="sttb_rapid_survey.pdf",
-                mime="application/pdf",
-                use_container_width=True
-            )
-        
-        # Render exactly one question per variable
-        variables_featured = [
-            "TA1.2", "TA2.2", "TA3.3",  # Pillar 1
-            "ER1.3", "ER2.1", "ER3.1",  # Pillar 2
-            "PC1.2", "PC2.1", "PC3.1",  # Pillar 3
-            "SR1.1", "SR2.2", "SR3.4",  # Pillar 4
-            "DI1.1", "DI2.3", "DI3.3",  # Pillar 5
-        ]
-        
-        bm_var_names = {
-            "V1.1": "Asimetri Maklumat",
-            "V1.2": "Pengecualian Digital",
-            "V1.3": "Penyembunyian Kebenaran",
-            "V2.1": "Bias Algoritma",
-            "V2.2": "Kekurangan Kebertanggungjawaban",
-            "V2.3": "Pecah Amanah",
-            "V3.1": "Kepasrahan Digital",
-            "V3.2": "Pencerobohan Tanpa Kebenaran (Tajassus)",
-            "V3.3": "Kecurian Identiti & Pemalsuan Data",
-            "V4.1": "Kerapuhan Sistemik",
-            "V4.2": "Gangguan Perkhidmatan Kerap",
-            "V4.3": "Jurang Integriti Perisian",
-            "V5.1": "Liputan Geografi",
-            "V5.2": "Sokongan Literasi Digital",
-            "V5.3": "Inklusiviti untuk Kumpulan Terpinggir"
-        }
-        
-        rep_questions = [q for q in survey.QUESTIONS if q["code"] in variables_featured]
-        for q in rep_questions:
-            q_text = survey.QUESTIONS_BM.get(q["code"], q["question"]) if lang == "Bahasa Melayu" else q["question"]
-            key = f"mini_{q['code']}"
-            
-            # Retrieve variable name and pillar name dynamically
-            p_code = q["pillar"]
-            v_code = q["variable"]
-            bm_pillar_names = {
-                "P1": "Ketelusan & Kebolehcapaian",
-                "P2": "Etika & Tanggungjawab",
-                "P3": "Privasi & Kawalan",
-                "P4": "Keselamatan & Kebolehkenyamanan",
-                "P5": "Inklusi Digital & Kesaksamaan"
-            }
-            pillar_info = survey.SURVEY_METADATA["pillars"][p_code]
-            p_name = bm_pillar_names[p_code] if lang == "Bahasa Melayu" else pillar_info['name']
-            
-            var_name_en = pillar_info["variables"][v_code]
-            var_display_name = bm_var_names[v_code] if lang == "Bahasa Melayu" else var_name_en
-            var_prefix = "Pemboleh Ubah:" if lang == "Bahasa Melayu" else "Variable:"
-            
-            st.markdown(f"<h4 style='color:{gold_color}; margin-top:20px; margin-bottom:5px;'>Pillar: {p_name} — {var_prefix} {var_display_name}</h4>", unsafe_allow_html=True)
-            
-            options_list = [
-                "Sangat Tidak Setuju" if lang == "Bahasa Melayu" else "Strongly Disagree",
-                "Tidak Setuju" if lang == "Bahasa Melayu" else "Disagree",
-                "Neutral" if lang == "Bahasa Melayu" else "Neutral",
-                "Setuju" if lang == "Bahasa Melayu" else "Agree",
-                "Sangat Setuju" if lang == "Bahasa Melayu" else "Strongly Agree"
-            ]
-            
-            selected_ans = st.radio(
-                q_text,
-                options=options_list,
-                index=2,
-                horizontal=True,
-                key=key
-            )
-            survey_answers[q["code"]] = options_list.index(selected_ans) + 1
-            
-        # Map remaining questions to the answered variable value to preserve database structure
-        for q in survey.QUESTIONS:
-            if q["code"] not in survey_answers:
-                rep_code = [c for c in variables_featured if c.startswith(q['code'][:2])][0]
-                survey_answers[q["code"]] = survey_answers[rep_code]
- 
-    sub_btn_label = "Hantar Penilaian Tanpa Nama" if lang == "Bahasa Melayu" else "Submit Anonymous Evaluation"
-    submit_btn = st.button(sub_btn_label, use_container_width=True)
-    
-    if submit_btn:
-        demographics = {
-            "age": age_group,
-            "gender": gender,
-            "occupation": occupation,
-            "district": district
-        }
-        
-        results = save_survey_submission(demographics, survey_answers)
-        
-        if results:
-            st.balloons()
-            success_msg = "Terima kasih! Maklum balas kepercayaan digital tanpa nama anda telah berjaya dikira dan direkodkan." if lang == "Bahasa Melayu" else "Thank you! Your anonymous digital trust feedback has been securely computed and recorded."
-            st.success(success_msg)
-            
-            # Show interactive report card
-            card_title = "Kad Laporan Kepercayaan Digital Peribadi Anda" if lang == "Bahasa Melayu" else "Your Personal Digital Trust Report Card"
-            idx_label = "Indeks STTB yang Dikira" if lang == "Bahasa Melayu" else "Computed STTB Index"
-            
-            bm_interpretations = {
-                "High Trust": "Kepercayaan awam yang kuat terhadap institusi digital.",
-                "Moderate Trust": "Kepercayaan digital awam yang munasabah tetapi boleh dipertingkatkan.",
-                "Low Trust": "Defisit kepercayaan yang ketara memerlukan perhatian dasar.",
-                "Very Low Trust": "Ketidakpercayaan digital yang meluas memerlukan pembaharuan segera."
-            }
-            bm_levels = {
-                "High Trust": "Kepercayaan Tinggi",
-                "Moderate Trust": "Kepercayaan Sederhana",
-                "Low Trust": "Kepercayaan Rendah",
-                "Very Low Trust": "Kepercayaan Sangat Rendah"
-            }
-            level_str = bm_levels.get(results['trust_evaluation']['level'], results['trust_evaluation']['level']) if lang == "Bahasa Melayu" else results['trust_evaluation']['level']
-            interp_str = bm_interpretations.get(results['trust_evaluation']['level'], results['trust_evaluation']['interpretation']) if lang == "Bahasa Melayu" else results['trust_evaluation']['interpretation']
-            
-            st.markdown(f"""
-            <div class="glass-card" style="border: 2px solid {results['trust_evaluation']['color']};">
-                <h3 style="color: {results['trust_evaluation']['color']}; text-align: center;">
-                    {card_title}
-                </h3>
-                <div style="text-align: center; margin: 20px 0;">
-                    <div class="metric-label">{idx_label}</div>
-                    <div class="metric-value" style="background:none; -webkit-text-fill-color: {results['trust_evaluation']['color']};">
-                        {results['sttb_index']:.2f}
-                    </div>
-                    <div style="font-weight: 800; font-size: 1.3rem; color: {results['trust_evaluation']['color']};">
-                        {level_str}
-                    </div>
-                    <p style="margin-top: 10px; font-size:0.9rem; color:var(--text-muted);">
-                        {interp_str}
-                    </p>
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
-            
-            # Show breakdown
-            col1, col2, col3, col4, col5 = st.columns(5)
-            pillars_map_en = {
-                "P1": "Transparency",
-                "P2": "Ethics",
-                "P3": "Privacy",
-                "P4": "Security",
-                "P5": "Inclusion"
-            }
-            pillars_map_bm = {
-                "P1": "Ketelusan",
-                "P2": "Etika",
-                "P3": "Privasi",
-                "P4": "Keselamatan",
-                "P5": "Inklusi"
-            }
-            pillars_map = pillars_map_bm if lang == "Bahasa Melayu" else pillars_map_en
-            
-            for i, p_code in enumerate(["P1", "P2", "P3", "P4", "P5"]):
-                score = results["pillar_scores"][p_code]
-                color = survey.get_trust_level(score)["color"]
-                with [col1, col2, col3, col4, col5][i]:
-                    st.markdown(f"""
-                    <div class="glass-card" style="text-align:center; padding:15px; margin-bottom:0;">
-                        <h4 style="margin:0; font-size:0.9rem;">{pillars_map[p_code]}</h4>
-                        <div style="font-size:1.8rem; font-weight:800; color:{color};">{score:.1f}</div>
-                    </div>
-                    """, unsafe_allow_html=True)
-
-
-# ---------------------------------------------------------
-# PAGE 3: ANALYTICS DASHBOARD
-# ---------------------------------------------------------
-elif page == "Dashboard" or page == "Welcome & Overview":
-    # Import Plotly dynamically
-    import plotly.graph_objects as go
-
-    # Fetch all data from DB
+    resident.questionnaire(SARAWAK_DIVISIONS, save_survey_submission)
+elif page == "About":
+    resident.about()
+elif page in ("Dashboard", "Welcome & Overview"):
     conn = get_db_connection()
-    df_resp = pd.read_sql_query("SELECT * FROM respondents", conn)
-    df_scores = pd.read_sql_query("SELECT * FROM computed_scores", conn)
-    conn.close()
-    
-    # Merge datasets
-    df = pd.merge(df_resp, df_scores, left_on="id", right_on="respondent_id")
-    
-
-
-    # ---------------------------------------------------------
-    # ROW 2: ABOUT STTB (Context & Digital Pillars)
-    # ---------------------------------------------------------
-    st.markdown(f"<div style='font-size: 2.5rem; font-weight: 800; color: {gold_color}; margin-bottom: 15px;'>{ 'About STTB' if lang == 'English' else 'Mengenai STTB' }</div>", unsafe_allow_html=True)
-    
-    if lang == "Bahasa Melayu":
-        st.markdown(f"""
-        <div class="glass-card" style="padding: 20px; margin-bottom: 20px;">
-            <h3 style="color:{gold_color}; margin-top:0; font-size:1.15rem;">Konteks</h3>
-            <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.45; margin-bottom:10px;">
-                <b>Barometer Kepercayaan Teknologi Sarawak (STTB)</b> ialah projek penyelidikan Research and Development (R&D) yang dibangunkan untuk menangani jurang kritikal dalam mengukur dan menjejaki kepercayaan orang ramai terhadap teknologi digital dan institusi di seluruh bahagian pentadbiran di Sarawak.
-            </p>
-            <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.45; margin-bottom:10px;">
-                Sejajar secara langsung dengan <b>Strategi Perbadanan Ekonomi Digital Sarawak (SDEC)</b> dan dasar digital kebangsaan, platform ini menyediakan pembuat dasar, penyelidik akademik, dan rakyat dengan penunjuk telus dan masa nyata mengenai cara platform digital mengendalikan privasi data, etika, kebolehcapaian dan keselamatan.
-            </p>
-            <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.45; margin-bottom:0;">
-                Seni bina pemarkahan kami distrukturkan secara saintifik merentasi <b>5 teras tonggak kepercayaan digital</b>, dipetakan terhadap <b>15 pemboleh ubah analisis</b>, dan dikira daripada instrumen tinjauan <b>75-item komprehensif</b> yang berasaskan Teori Institusi sosiologi oleh W. Richard Scott (1995) dan diperhalusi melalui paradigma etika perundangan Islam.
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
-    else:
-        st.markdown(f"""
-        <div class="glass-card" style="padding: 20px; margin-bottom: 20px;">
-            <h3 style="color:{gold_color}; margin-top:0; font-size:1.15rem;">Context</h3>
-            <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.45; margin-bottom:10px;">
-                The <b>Sarawak Tech-Trust Barometer (STTB)</b> is an R&D research project developed to address the critical gaps in measuring and tracking public trust in digital technologies and institutions across the administrative divisions of Sarawak.
-            </p>
-            <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.45; margin-bottom:10px;">
-                Aligning directly with the <b>Sarawak Digital Economy Corporation (SDEC) Strategy</b> and national digital policies, the platform provides policymakers, academic researchers, and citizens with transparent, real-time indicators regarding how digital platforms handle data privacy, ethics, accessibility, and security.
-            </p>
-            <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.45; margin-bottom:0;">
-                Our scoring architecture is scientifically structured across <b>5 core digital trust pillars</b>, mapped against <b>15 analytical variables</b>, and calculated from a comprehensive <b>75-item survey instrument</b> grounded in the sociological Institutional Theory by W. Richard Scott (1995) and refined through the ethical paradigms of Islamic jurisprudence.
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    # ---------------------------------------------------------
-    # STTB's DIGITAL PILLARS EXPLAINED (Below Context)
-    # ---------------------------------------------------------
-    st.markdown("<br><hr style='border:0; border-top:1px solid rgba(255,255,255,0.08);'><br>", unsafe_allow_html=True)
-    st.markdown(f"<div style='font-size: 2.5rem; font-weight: 800; color: {gold_color}; margin-bottom: 15px;'>{ 'STTB\'s Digital Pillars' if lang == 'English' else 'Teras Tonggak Digital STTB' }</div>", unsafe_allow_html=True)
-    
-    pi_col1, pi_col2, pi_col3, pi_col4, pi_col5 = st.columns(5)
-    pi_cols = [pi_col1, pi_col2, pi_col3, pi_col4, pi_col5]
-    
-    if lang == "Bahasa Melayu":
-        pillars_info = [
-            ("1. Ketelusan & Kebolehcapaian", "Sidq & Tabayyun", "Mengukur keterbukaan proses algoritma, kemudahan akses maklumat, dan penyebaran berita sahih bebas daripada manipulasi."),
-            ("2. Etika & Tanggungjawab", "Amanah", "Mengukur integriti reka bentuk perisian, ketiadaan kecenderungan berat sebelah algoritma, dan tanggungjawab penjagaan kebajikan digital."),
-            ("3. Privasi & Kawalan", "Tajassus & Haya", "Mengukur perlindungan hak privasi pengguna, pencegahan pencerobohan data tanpa izin, dan kawalan persetujuan data pengguna."),
-            ("4. Keselamatan & Kebolehpercayaan", "Itqan", "Mengukur kecemerlangan teknikal infrastruktur digital, ketahanan terhadap serangan siber, dan kebolehpercayaan perkhidmatan."),
-            ("5. Inklusi Digital & Kesaksamaan", "Adl", "Mengukur kesaksamaan capaian digital antara kawasan bandar dan luar bandar, pemupukan literasi, dan kebolehcapaian inklusif.")
-        ]
-    else:
-        pillars_info = [
-            ("1. Transparency & Accessibility", "Sidq & Tabayyun", "Measures clarity of algorithmic processes, ease of information access, and verifying authentic information."),
-            ("2. Ethics & Responsibility", "Amanah", "Evaluates software design integrity, absence of algorithmic bias, and ethical stewardship of digital systems."),
-            ("3. Privacy & Control", "Tajassus & Haya", "Evaluates protection of user privacy rights, prevention of unauthorized data intrusion, and user control over consent."),
-            ("4. Security & Reliability", "Itqan", "Measures technical excellence, resilience against cyber threats, and reliable system uptime."),
-            ("5. Digital Inclusion & Equity", "Adl", "Evaluates equal digital access across urban and rural zones, digital literacy enablement, and inclusion of marginalized groups.")
-        ]
-        
-    for idx, (title, paradigm, desc) in enumerate(pillars_info):
-        with pi_cols[idx]:
-            st.markdown(f"""
-            <div class="glass-card" style="padding: 16px; min-height: 240px; border-top: 3px solid {gold_color}; display: flex; flex-direction: column; justify-content: space-between; height: 100%;">
-                <div>
-                    <div style="font-size: 0.95rem; font-weight: bold; color: #ffffff; margin-bottom: 4px;">{title}</div>
-                    <div style="font-size: 0.78rem; font-style: italic; color: {gold_color}; font-weight: bold; margin-bottom: 10px;">{paradigm}</div>
-                    <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; margin: 0;">{desc}</p>
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
-
-    st.markdown("<br><hr style='border:0; border-top:1px solid rgba(255,255,255,0.08);'><br>", unsafe_allow_html=True)
-    # ---------------------------------------------------------
-    # TOP HEADER SECTION: SIDE-BY-SIDE DESIGN (Columns 5 and 7)
-    # ---------------------------------------------------------
-    col_title, col_map = st.columns([5, 7], vertical_alignment="top")
-    
-    with col_title:
-        st.markdown(f"""
-        <div style="margin-top: 10px; margin-bottom: 20px;">
-            <h1 style="margin: 0; font-size: 2.8rem; font-weight: 800; line-height: 1.1; color: #ffffff !important; text-shadow: 0 4px 15px rgba(255,255,255,0.05);">
-                Sarawak <span style="color: {gold_color};">Tech-Trust</span><br>Barometer (STTB)
-            </h1>
-            <p style="font-size: 1.05rem; color: var(--text-muted); margin-top: 15px; margin-bottom: 25px; line-height: 1.5;">
-                {"A digital trust analytics framework measuring public sentiment and institutional trustworthiness across Sarawak." if lang == "English" else "Kerangka kerja analisis kepercayaan digital untuk mengukur sentimen awam dan tahap kebolehpercayaan institusi di seluruh Sarawak."}
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
-
-
-    # ---------------------------------------------------------
-    # DYNAMIC INTERACTIVE GIS MAP (Col 7)
-    # ---------------------------------------------------------
-    with col_map:
-        # Calculate division averages from df
-        div_stats = df.groupby("district").agg(
-            sttb_index=("sttb_index", "mean"),
-            count=("respondent_id", "count"),
-            transparency=("ps1_transparency", "mean"),
-            ethics=("ps2_ethics", "mean"),
-            privacy=("ps3_privacy", "mean"),
-            security=("ps4_security", "mean"),
-            inclusion=("ps5_inclusion", "mean")
-        ).to_dict("index")
-        
-        # Setup Folium Map centered on Sarawak
-        m = folium.Map(location=[2.5000, 113.0000], zoom_start=6.8, tiles="cartodbpositron")
-        
-        # Add colored markers representing division trust
-        for div_name, coords in SARAWAK_DIVISIONS.items():
-            stats = div_stats.get(div_name, {
-                "sttb_index": None, "count": 0, 
-                "transparency": None, "ethics": None, "privacy": None, "security": None, "inclusion": None
-            })
-            
-            if stats["count"] == 0:
-                index_display = "N/A"
-                level_str = "Tiada Data" if lang == "Bahasa Melayu" else "No Data"
-                marker_color = "#7f8c8d"  # Neutral Gray
-                t_val = "N/A"; e_val = "N/A"; p_val = "N/A"; s_val = "N/A"; i_val = "N/A"
-            else:
-                index_val = stats["sttb_index"]
-                index_display = f"{index_val:.2f}"
-                eval_info = survey.get_trust_level(index_val)
-                marker_color = eval_info["color"]
-                
-                bm_levels = {
-                    "High Trust": "Kepercayaan Tinggi",
-                    "Moderate Trust": "Kepercayaan Sederhana",
-                    "Low Trust": "Kepercayaan Rendah",
-                    "Very Low Trust": "Kepercayaan Sangat Rendah"
-                }
-                level_str = bm_levels.get(eval_info["level"], eval_info["level"]) if lang == "Bahasa Melayu" else eval_info["level"]
-                
-                t_val = f"{stats['transparency']:.1f}"
-                e_val = f"{stats['ethics']:.1f}"
-                p_val = f"{stats['privacy']:.1f}"
-                s_val = f"{stats['security']:.1f}"
-                i_val = f"{stats['inclusion']:.1f}"
-            
-            if lang == "Bahasa Melayu":
-                popup_html = f"""
-                <div style="font-family: 'Outfit', sans-serif; width: 220px; color: #2c3e50;">
-                    <h4 style="margin: 0 0 5px 0; color: #2980b9;">Bahagian {div_name}</h4>
-                    <div style="font-size: 1.3rem; font-weight: 800; color: {marker_color}; margin-bottom: 5px;">
-                        Indeks Kepercayaan = {index_display}
-                    </div>
-                    <div style="font-size: 0.85rem; font-weight: bold; margin-bottom: 10px;">
-                        Tahap Kepercayaan = {level_str} <br>
-                        Responden = {stats['count']}
-                    </div>
-                    <hr style="border: 0; border-top: 1px solid #ddd; margin: 8px 0;">
-                    <table style="width: 100%; font-size: 0.8rem;">
-                        <tr><td>Ketelusan:</td><td style="text-align:right; font-weight:bold;">{t_val}</td></tr>
-                        <tr><td>Etika:</td><td style="text-align:right; font-weight:bold;">{e_val}</td></tr>
-                        <tr><td>Privasi:</td><td style="text-align:right; font-weight:bold;">{p_val}</td></tr>
-                        <tr><td>Keselamatan:</td><td style="text-align:right; font-weight:bold;">{s_val}</td></tr>
-                        <tr><td>Inklusi:</td><td style="text-align:right; font-weight:bold;">{i_val}</td></tr>
-                    </table>
-                </div>
-                """
-            else:
-                popup_html = f"""
-                <div style="font-family: 'Outfit', sans-serif; width: 220px; color: #2c3e50;">
-                    <h4 style="margin: 0 0 5px 0; color: #2980b9;">{div_name} Division</h4>
-                    <div style="font-size: 1.3rem; font-weight: 800; color: {marker_color}; margin-bottom: 5px;">
-                        Trust Index = {index_display}
-                    </div>
-                    <div style="font-size: 0.85rem; font-weight: bold; margin-bottom: 10px;">
-                        Trust Level = {level_str} <br>
-                        Respondent = {stats['count']}
-                    </div>
-                    <hr style="border: 0; border-top: 1px solid #ddd; margin: 8px 0;">
-                    <table style="width: 100%; font-size: 0.8rem;">
-                        <tr><td>Transparency:</td><td style="text-align:right; font-weight:bold;">{t_val}</td></tr>
-                        <tr><td>Ethics:</td><td style="text-align:right; font-weight:bold;">{e_val}</td></tr>
-                        <tr><td>Privacy:</td><td style="text-align:right; font-weight:bold;">{p_val}</td></tr>
-                        <tr><td>Security:</td><td style="text-align:right; font-weight:bold;">{s_val}</td></tr>
-                        <tr><td>Inclusion:</td><td style="text-align:right; font-weight:bold;">{i_val}</td></tr>
-                    </table>
-                </div>
-                """
-            
-            if lang == "Bahasa Melayu":
-                tooltip_str = f"<b>Bahagian {div_name}</b><br>Responden = {stats['count']}<br>Indeks Kepercayaan = {index_display}"
-            else:
-                tooltip_str = f"<b>{div_name} Division</b><br>Respondent = {stats['count']}<br>Trust Index = {index_display}"
-            
-            folium.CircleMarker(
-                location=[coords["lat"], coords["lon"]],
-                radius=12 + (stats["count"] * 0.1),
-                popup=folium.Popup(popup_html, max_width=250),
-                color=marker_color,
-                fill=True,
-                fill_color=marker_color,
-                fill_opacity=0.6,
-                tooltip=tooltip_str
-            ).add_to(m)
-            
-        st_folium(m, height=360, use_container_width=True, key="dashboard_trust_map")
-
-
-            
-    st.markdown("<br><hr style='border:0; border-top:1px solid rgba(255,255,255,0.08);'><br>", unsafe_allow_html=True)
-
-    # ---------------------------------------------------------
-    # COLLAPSIBLE ADVANCED DEMOGRAPHIC FILTERS
-    # ---------------------------------------------------------
-    filter_title = "Penapis Segmen Demografi (Advanced Filters)" if lang == "Bahasa Melayu" else "Demographic Segment Filters (Advanced Filters)"
-    with st.expander(filter_title, expanded=False):
-        f_col1, f_col2, f_col3, f_col4 = st.columns(4)
-        f_dist_lbl = "Tapis Bahagian" if lang == "Bahasa Melayu" else "Filter Division"
-        f_age_lbl = "Tapis Kumpulan Umur" if lang == "Bahasa Melayu" else "Filter Age Group"
-        f_gen_lbl = "Tapis Jantina" if lang == "Bahasa Melayu" else "Filter Gender"
-        f_occ_lbl = "Tapis Pekerjaan" if lang == "Bahasa Melayu" else "Filter Occupation"
-        all_label = "Semua" if lang == "Bahasa Melayu" else "All"
-        
-        occ_mapping_bm_en = {
-            "Semua": "All", "Pelajar": "Student", "Penjawat Awam": "Civil Servant",
-            "Sektor Swasta": "Private Sector", "Bekerja Sendiri": "Self-Employed",
-            "Pesara": "Retired", "Tidak Bekerja": "Unemployed"
-        }
-        
-        with f_col1:
-            f_district_raw = st.multiselect(f_dist_lbl, [all_label] + list(SARAWAK_DIVISIONS.keys()) + (["Lain-lain"] if lang == "Bahasa Melayu" else ["Others"]), default=all_label)
-        with f_col2:
-            f_age = st.multiselect(f_age_lbl, [all_label, "18-24", "25-34", "35-44", "45-54", "55-64", "65+"], default=all_label)
-        with f_col3:
-            f_gender_raw = st.multiselect(f_gen_lbl, [all_label, "Lelaki" if lang == "Bahasa Melayu" else "Male", "Perempuan" if lang == "Bahasa Melayu" else "Female"], default=all_label)
-        with f_col4:
-            f_occ_raw = st.multiselect(f_occ_lbl, [all_label, "Pelajar" if lang == "Bahasa Melayu" else "Student", "Penjawat Awam" if lang == "Bahasa Melayu" else "Civil Servant", "Sektor Swasta" if lang == "Bahasa Melayu" else "Private Sector", "Bekerja Sendiri" if lang == "Bahasa Melayu" else "Self-Employed", "Pesara" if lang == "Bahasa Melayu" else "Retired", "Tidak Bekerja" if lang == "Bahasa Melayu" else "Unemployed"], default=all_label)
-            
-        # Map filters
-        f_district = []
-        for d in f_district_raw:
-            if d == all_label: f_district.append("All")
-            elif d == "Lain-lain": f_district.append("Others")
-            else: f_district.append(d)
-                
-        f_gender = []
-        for g in f_gender_raw:
-            if g == all_label: f_gender.append("All")
-            elif g == "Lelaki": f_gender.append("Male")
-            elif g == "Perempuan": f_gender.append("Female")
-            else: f_gender.append(g)
-                
-        f_occ = []
-        for o in f_occ_raw:
-            if o == all_label: f_occ.append("All")
-            else: f_occ.append(occ_mapping_bm_en.get(o, o))
-                
-    # Apply filtering
-    df_filtered = df.copy()
-    if f_district and "All" not in f_district:
-        df_filtered = df_filtered[df_filtered["district"].isin(f_district)]
-    if f_age and "All" not in f_age:
-        df_filtered = df_filtered[df_filtered["age_group"].isin(f_age)]
-    if f_gender and "All" not in f_gender:
-        df_filtered = df_filtered[df_filtered["gender"].isin(f_gender)]
-    if f_occ and "All" not in f_occ:
-        df_filtered = df_filtered[df_filtered["occupation"].isin(f_occ)]
-
-    if df_filtered.empty:
-        warn_msg = "Tiada hantaran tinjauan yang sepadan dengan penapis yang dipilih." if lang == "Bahasa Melayu" else "No survey submissions match the selected filters."
-        st.warning(warn_msg)
-    else:
-        # Calculate pillar averages
-        pillar_cols = [
-            ("ps1_transparency", "1. Digital Literacy" if lang == "English" else "1. Literasi Digital"),
-            ("ps2_ethics", "2. Connectivity Access" if lang == "English" else "2. Akses Sambungan"),
-            ("ps3_privacy", "3. Data Privacy" if lang == "English" else "3. Privasi Data"),
-            ("ps4_security", "4. Cybersecurity" if lang == "English" else "4. Keselamatan Siber"),
-            ("ps5_inclusion", "5. E-Services adoption" if lang == "English" else "5. Inklusi Digital")
-        ]
-        pillar_averages = {label: df_filtered[col].mean() for col, label in pillar_cols}
-        
-
-
-        # ---------------------------------------------------------
-        # ROW 3: 5-PILLAR TRUST INDEX HORIZONTAL CARDS
-        # ---------------------------------------------------------
-        st.markdown(f"<div style='font-size: 2.5rem; font-weight: 800; color: {gold_color}; margin-top: 15px; margin-bottom: 15px;'>5-Pillar Trust Index</div>", unsafe_allow_html=True)
-        
-        p_col1, p_col2, p_col3, p_col4, p_col5 = st.columns(5)
-        p_cols = [p_col1, p_col2, p_col3, p_col4, p_col5]
-        
-        for idx, (label, val) in enumerate(pillar_averages.items()):
-            with p_cols[idx]:
-                # Format score out of 100 as percentage
-                percent_val = int(round(val))
-                # Dynamic trend icons based on threshold
-                if percent_val >= 75:
-                    trend_icon = "↗"
-                    trend_color = "#2ecc71"  # green
-                elif percent_val >= 65:
-                    trend_icon = "→"
-                    trend_color = "#fcd116"  # gold
-                else:
-                    trend_icon = "↘"
-                    trend_color = "#ce1126"  # red
-                
-                # Render beautiful custom glassmorphism card
-                st.markdown(f"""
-                <div class="glass-card" style="padding: 16px; margin-bottom: 10px; border-left: 3px solid {trend_color}; min-height: 140px;">
-                    <div style="font-size: 0.82rem; text-transform: uppercase; font-weight: bold; color: var(--text-muted); height: 35px; overflow: hidden;">
-                        {label}
-                    </div>
-                    <div style="font-size: 2.1rem; font-weight: 800; color: #ffffff; margin-top: 8px;">
-                        {percent_val}%
-                    </div>
-                    <div style="font-size: 0.85rem; color: {trend_color}; font-weight: bold; margin-top: 3px;">
-                        {trend_icon} {percent_val}%
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
-
-        # ---------------------------------------------------------
-        # ROW 3: BOTTOM GRID - KEY METRICS (LEFT) & HISTORICAL TREND (RIGHT)
-        # ---------------------------------------------------------
-        b_col1, b_col2 = st.columns([4, 8], vertical_alignment="top")
-        
-        with b_col1:
-            st.markdown(f"<div style='font-size: 1.25rem; font-weight: 800; color: #ffffff; margin-top: 15px; margin-bottom: 15px;'>Key Metrics</div>", unsafe_allow_html=True)
-            
-            idx_avg = df_filtered["sttb_index"].mean()
-            eval_info = survey.get_trust_level(idx_avg)
-            
-            # Find weakest pillar
-            weakest_key = min(pillar_averages, key=pillar_averages.get)
-            weakest_val = pillar_averages[weakest_key]
-            
-            total_n = len(df_filtered)
-            
-            # Key metrics layout inside a single premium bento-glow glassmorphic card
-            st.markdown(f"""
-            <div class="glass-card" style="padding: 24px; min-height: 380px;">
-                <div style="margin-bottom: 15px;">
-                    <div class="metric-label">Total Submissions (N)</div>
-                    <div style="font-size: 2.1rem; font-weight: 800; color: #ffffff;">{total_n:,}</div>
-                    <div style="font-size: 0.8rem; color: #2ecc71; font-weight: bold;">▲ 100% Active</div>
-                </div>
-                <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 15px 0;">
-                <div style="margin-bottom: 15px;">
-                    <div class="metric-label">Weakest Axis</div>
-                    <div style="font-size: 1.5rem; font-weight: 800; color: #ce1126;">{weakest_key.split('. ')[-1]}</div>
-                    <div style="font-size: 0.8rem; color: #ce1126; font-weight: bold;">▼ Score: {weakest_val:.1f}%</div>
-                </div>
-                <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 15px 0;">
-                <div>
-                    <div class="metric-label">Overall Index Score</div>
-                    <div style="font-size: 2.1rem; font-weight: 800; color: {eval_info['color']};">{idx_avg:.2f}</div>
-                    <div style="font-size: 0.85rem; color: {eval_info['color']}; font-weight: bold;">▲ {eval_info['level']}</div>
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
-            
-        with b_col2:
-            is_dark = st.session_state.get("theme_mode", "Dark Mode") == "Dark Mode"
-            title_color = "#ffffff" if is_dark else "#1A1D20"
-            st.markdown(f"<div style='font-size: 1.25rem; font-weight: 800; color: {title_color}; margin-top: 15px; margin-bottom: 15px;'>{"Historical Trust Trend (2023-2024)" if lang == "English" else "Trend Kepercayaan Sejarah (2023-2024)"}</div>", unsafe_allow_html=True)
-            
-            # Setup Plotly line chart matching the mockup layout
-            months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-            score_gold = [52, 63, 54, 68, 60, 68, 76.5, 59, 75.5, 68, 65, 75]
-            score_red = [53, 62, 57, 69, 56, 70, 60, 65, 76, 70, 67, 74]
-            
-            fig = go.Figure()
-            
-            # Gold Line Trace
-            fig.add_trace(go.Scatter(
-                x=months, y=score_gold,
-                mode='lines+markers',
-                line=dict(color='#FCD116', width=3),
-                marker=dict(size=10, color='#FCD116', symbol='circle'),
-                name='STTB Score'
-            ))
-            
-            # Red Line Trace
-            fig.add_trace(go.Scatter(
-                x=months, y=score_red,
-                mode='lines+markers',
-                line=dict(color='#CE1126', width=2),
-                marker=dict(size=8, color='#CE1126', symbol='circle'),
-                name='Reference'
-            ))
-            
-            # Theme-specific layout colors
-            plotly_grid = "rgba(255,255,255,0.05)" if is_dark else "rgba(26,29,32,0.08)"
-            plotly_text = "#a0aec0" if is_dark else "#4a5568"
-            plotly_axis_line = "rgba(255,255,255,0.1)" if is_dark else "rgba(26,29,32,0.1)"
-            anno_bg = "#111115" if is_dark else "#ffffff"
-            anno_text_lbl = "#FCD116" if is_dark else "#CE1126"
-            
-            # July highlighted annotation
-            fig.add_annotation(
-                x="Jul", y=76.5,
-                text=f"<b>Overall Score</b><br><span style='font-size:1.1rem; color:{anno_text_lbl};'>76.5</span>",
-                showarrow=True,
-                arrowhead=2,
-                arrowcolor=plotly_text,
-                ax=0, ay=-45,
-                bordercolor="#FCD116",
-                borderwidth=2,
-                borderpad=4,
-                bgcolor=anno_bg,
-                opacity=0.95
-            )
-            
-            # September highlighted annotation
-            fig.add_annotation(
-                x="Sep", y=75.5,
-                text="<span style='color:#2ecc71;'><b>▲ +3.2%</b></span>",
-                showarrow=True,
-                arrowhead=2,
-                arrowcolor="#2ecc71",
-                ax=0, ay=-35,
-                bordercolor="#2ecc71",
-                borderwidth=1.5,
-                borderpad=4,
-                bgcolor=anno_bg,
-                opacity=0.95
-            )
-            
-            fig.update_layout(
-                paper_bgcolor='rgba(0,0,0,0)',
-                plot_bgcolor='rgba(0,0,0,0)',
-                margin=dict(l=20, r=20, t=10, b=20),
-                height=380,
-                showlegend=False,
-                xaxis=dict(
-                    showgrid=False,
-                    tickfont=dict(color=plotly_text, size=11),
-                    linecolor=plotly_axis_line
-                ),
-                yaxis=dict(
-                    showgrid=True,
-                    gridcolor=plotly_grid,
-                    tickfont=dict(color=plotly_text, size=11),
-                    range=[45, 85],
-                    linecolor=plotly_axis_line
-                )
-            )
-            
-            # Render directly without split raw HTML div elements
-            st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
-
-        # ---------------------------------------------------------
-        # ADDITIONAL DETAIL: DIVISION RANKINGS TABLE (At the bottom)
-        # ---------------------------------------------------------
-        st.markdown("<br><hr style='border:0; border-top:1px solid rgba(255,255,255,0.08);'><br>", unsafe_allow_html=True)
-        rank_title = "Kedudukan Bahagian Pentadbiran" if lang == "Bahasa Melayu" else "Administrative Division Rankings"
-        st.markdown(f"<h3 style='color:{gold_color}; margin-top:10px;'>{rank_title}</h3>", unsafe_allow_html=True)
-        
-        div_summary = df_filtered.groupby("district").agg(
-            respondents_count=("respondent_id", "count"),
-            sttb_index_avg=("sttb_index", "mean")
-        ).reset_index()
-        div_summary = div_summary.sort_values(by="sttb_index_avg", ascending=False)
-        
-        div_presentation = div_summary.copy()
-        div_presentation["sttb_index_avg"] = div_presentation["sttb_index_avg"].round(2)
-        div_presentation = div_presentation.rename(columns={
-            "district": "Bahagian Sarawak" if lang == "Bahasa Melayu" else "Sarawak Division",
-            "respondents_count": "Sampel (N)" if lang == "Bahasa Melayu" else "Sample (N)",
-            "sttb_index_avg": "Indeks STTB (0-100)" if lang == "Bahasa Melayu" else "STTB Index (0-100)"
-        })
-        
-        if lang == "Bahasa Melayu":
-            div_presentation["Bahagian Sarawak"] = div_presentation["Bahagian Sarawak"].replace({"Others": "Lain-lain"})
-            
-        st.dataframe(
-            div_presentation[[
-                "Bahagian Sarawak" if lang == "Bahasa Melayu" else "Sarawak Division",
-                "Sampel (N)" if lang == "Bahasa Melayu" else "Sample (N)",
-                "Indeks STTB (0-100)" if lang == "Bahasa Melayu" else "STTB Index (0-100)"
-            ]],
-            hide_index=True,
-            use_container_width=True
-        )
-
-
-
-
-# ---------------------------------------------------------
-# PAGE 5: HELP & CIVIC FEEDBACK FORM
-# ---------------------------------------------------------
+    try:
+        resident.results(conn, SARAWAK_DIVISIONS)
+    finally:
+        conn.close()
 elif page == "Help / Feedback":
     if lang == "Bahasa Melayu":
         st.markdown('<div class="glass-header"><h1>Meja Bantuan & Maklum Balas Sivik</h1><div class="subtitle">Pusat Aduan & Repositori Maklum Balas Tanpa Nama</div></div>', unsafe_allow_html=True)
@@ -1903,7 +379,7 @@ elif page == "Help / Feedback":
     
     with f_col1:
         step1_title = "Langkah 1: Peranan Pihak Berkepentingan" if lang == "Bahasa Melayu" else "Step 1: Stakeholder Role"
-        st.markdown(f"<h3 style='color:#ffd700; margin-bottom:15px;'>{step1_title}</h3>", unsafe_allow_html=True)
+        st.markdown(f"<h3 style='color:var(--accent); margin-bottom:15px;'>{step1_title}</h3>", unsafe_allow_html=True)
         
         role_lbl = "Saya menyerahkan sebagai:" if lang == "Bahasa Melayu" else "I am submitting as a:"
         role_options_en = ["General Public Respondent", "UTS Student", "UTS Academic Faculty", "System Auditor / Admin"]
@@ -1924,7 +400,7 @@ elif page == "Help / Feedback":
 
     with f_col2:
         step2_title = "Langkah 2: Butiran Mesej" if lang == "Bahasa Melayu" else "Step 2: Message Details"
-        st.markdown(f"<h3 style='color:#ffd700; margin-bottom:15px;'>{step2_title}</h3>", unsafe_allow_html=True)
+        st.markdown(f"<h3 style='color:var(--accent); margin-bottom:15px;'>{step2_title}</h3>", unsafe_allow_html=True)
         
         sub_lbl = "Subjek / Ringkasan Maklum Balas:" if lang == "Bahasa Melayu" else "Feedback Subject / Summary:"
         sub_holder = "cth. Cadangan Penyelarasan Navigasi" if lang == "Bahasa Melayu" else "e.g. Navigation Alignment Suggestion"
@@ -1980,16 +456,16 @@ elif page == "Admin Panel":
         # Display academic information card in the gate page
         if lang == "Bahasa Melayu":
             st.markdown("""
-            <div class="glass-card" style="text-align: center; border-color: rgba(218, 41, 28, 0.4);">
-                <h4 style="color: #DA291C;">Akses Terperingkat Maklum Balas Civik</h4>
+            <div class="glass-card" style="text-align: center; border-color: var(--line);">
+                <h4 style="color: var(--accent);">Akses Terperingkat Maklum Balas Civik</h4>
                 <p style="font-size: 0.9rem;">Halaman ini bertujuan untuk digunakan oleh ahli fakulti UTS, penyelidik universiti, dan auditor ekonomi digital Sarawak bagi memeriksa aduan teknikal sistem, pengesahan statistik data, dan cadangan penyelarasan kerangka sosiologi.</p>
                 <p style="font-size: 0.8rem; color: var(--text-dim);">Petunjuk: Gunakan kata laluan akademik <b>uts2026</b> untuk log masuk.</p>
             </div>
             """, unsafe_allow_html=True)
         else:
             st.markdown("""
-            <div class="glass-card" style="text-align: center; border-color: rgba(218, 41, 28, 0.4);">
-                <h4 style="color: #DA291C;">Classified Civic Feedback Access</h4>
+            <div class="glass-card" style="text-align: center; border-color: var(--line);">
+                <h4 style="color: var(--accent);">Classified Civic Feedback Access</h4>
                 <p style="font-size: 0.9rem;">This page is intended for UTS academic faculty members, university researchers, and Sarawak digital economy auditors to inspect technical system complaints, data accuracy verifications, and theoretical framework alignments.</p>
                 <p style="font-size: 0.8rem; color: var(--text-dim);">Tip: Use the academic password <b>uts2026</b> to log in.</p>
             </div>
@@ -2050,7 +526,7 @@ elif page == "Admin Panel":
                     st.markdown(f"""
                     <div class="glass-card" style="text-align: center; padding: 15px;">
                         <div class="metric-label">{title_lbl}</div>
-                        <div class="metric-value" style="font-size: 2.2rem; color: #ffd700;">{avg_sat:.2f}/5.00</div>
+                        <div class="metric-value" style="font-size: 2.2rem; color: var(--accent);">{avg_sat:.2f}/5.00</div>
                     </div>
                     """, unsafe_allow_html=True)
                     
@@ -2059,7 +535,7 @@ elif page == "Admin Panel":
                     st.markdown(f"""
                     <div class="glass-card" style="text-align: center; padding: 15px;">
                         <div class="metric-label">{title_lbl}</div>
-                        <div class="metric-value" style="font-size: 2.2rem; color: #ff4d4d;">{bugs_count}</div>
+                        <div class="metric-value" style="font-size: 2.2rem; color: var(--warning);">{bugs_count}</div>
                     </div>
                     """, unsafe_allow_html=True)
                     
@@ -2068,7 +544,7 @@ elif page == "Admin Panel":
                     st.markdown(f"""
                     <div class="glass-card" style="text-align: center; padding: 15px;">
                         <div class="metric-label">{title_lbl}</div>
-                        <div class="metric-value" style="font-size: 2.2rem; color: #4da6ff;">{academic_count}</div>
+                        <div class="metric-value" style="font-size: 2.2rem; color: var(--accent);">{academic_count}</div>
                     </div>
                     """, unsafe_allow_html=True)
                     
@@ -2125,8 +601,8 @@ elif page == "Admin Panel":
                         
                         # Display clean card
                         st.markdown(f"""
-                        <div class="glass-card" style="border-left: 5px solid #FCD116;">
-                            <h4 style="margin: 0 0 5px 0; color: #FCD116;">{record['subject']}</h4>
+                        <div class="glass-card" style="border-left: 5px solid var(--gold);">
+                            <h4 style="margin: 0 0 5px 0; color: var(--accent);">{record['subject']}</h4>
                             <div style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 15px;">
                                 ID: #{record['id']} | {record['submitted_at']} <br>
                                 <b>Peranan:</b> {record['user_role']} <br>
@@ -2135,7 +611,7 @@ elif page == "Admin Panel":
                             <p style="font-size: 0.95rem; border-top: 1px solid rgba(255,199,44,0.15); padding-top: 15px;">
                                 {record['description']}
                             </p>
-                            <div style="margin-top: 15px; font-weight: bold; color: #ffd700;">
+                            <div style="margin-top: 15px; font-weight: bold; color: var(--accent);">
                                 Skor Penarafan Sistem: {"⭐" * record['satisfaction']} ({record['satisfaction']}/5)
                             </div>
                         </div>
@@ -2169,20 +645,20 @@ elif page == "Admin Panel":
                     # Category counts chart
                     cat_counts = df_feed["category"].value_counts().reset_index()
                     cat_counts.columns = ["Kategori" if lang == "Bahasa Melayu" else "Category", "Jumlah" if lang == "Bahasa Melayu" else "Count"]
-                    st.bar_chart(data=cat_counts, x="Kategori" if lang == "Bahasa Melayu" else "Category", y="Jumlah" if lang == "Bahasa Melayu" else "Count", color="#FCD116")
+                    st.bar_chart(data=cat_counts, x="Kategori" if lang == "Bahasa Melayu" else "Category", y="Jumlah" if lang == "Bahasa Melayu" else "Count", color="#D9A541")
                     
                 with c_chart2:
                     # Satisfaction frequency chart
                     sat_counts = df_feed["satisfaction"].value_counts().reset_index()
                     sat_counts.columns = ["Skor" if lang == "Bahasa Melayu" else "Score", "Jumlah" if lang == "Bahasa Melayu" else "Count"]
-                    st.bar_chart(data=sat_counts, x="Skor" if lang == "Bahasa Melayu" else "Score", y="Jumlah" if lang == "Bahasa Melayu" else "Count", color="#CE1126")
+                    st.bar_chart(data=sat_counts, x="Skor" if lang == "Bahasa Melayu" else "Score", y="Jumlah" if lang == "Bahasa Melayu" else "Count", color="#0F625D")
 
             # 4. Database Administration Panel
             st.markdown("<br><hr style='border:0; border-top:1px solid rgba(255,255,255,0.15);'><br>", unsafe_allow_html=True)
             if lang == "Bahasa Melayu":
                 st.markdown("""
                 <div style="padding: 10px; border-left: 3px solid #DA291C;">
-                    <h4 style="color:#DA291C; margin: 0 0 10px 0;">Panel Pentadbiran Pangkalan Data</h4>
+                    <h4 style="color:var(--accent); margin: 0 0 10px 0;">Panel Pentadbiran Pangkalan Data</h4>
                     <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 15px 0;">
                         Untuk memindahkan kerangka kerja ini daripada fasa penilaian rintisan kepada pengumpulan data akademik dunia sebenar, anda boleh memadamkan semua rekod olok-olok pra-pemuatan di sini. Ini akan mengosongkan pangkalan data sepenuhnya kepada sifar penyerahan dan menghentikan enjin pemuatan automatik secara kekal.
                     </p>
@@ -2191,7 +667,7 @@ elif page == "Admin Panel":
             else:
                 st.markdown("""
                 <div style="padding: 10px; border-left: 3px solid #DA291C;">
-                    <h4 style="color:#DA291C; margin: 0 0 10px 0;">Database Administration Panel</h4>
+                    <h4 style="color:var(--accent); margin: 0 0 10px 0;">Database Administration Panel</h4>
                     <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 15px 0;">
                         To transition this framework from the pilot evaluation phase to real-world academic data collection, you can purge all pre-seeded mock records here. This will clear the database entirely to a 0-submission slate and permanently stop the automated seed engine.
                     </p>
@@ -2301,14 +777,14 @@ elif page == "Admin Panel":
                         
                         # Display clean card
                         st.markdown(f"""
-                        <div class="glass-card" style="border-left: 5px solid #CE1126;">
-                            <h4 style="margin: 0 0 5px 0; color: #CE1126;">Responden #{resp_id_val}</h4>
+                        <div class="glass-card" style="border-left: 5px solid var(--accent);">
+                            <h4 style="margin: 0 0 5px 0; color: var(--accent);">Responden #{resp_id_val}</h4>
                             <div style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 10px;">
                                 <b>Tarikh:</b> {resp_date_val} <br>
                                 <b>Kumpulan Umur:</b> {resp_age_val} | <b>Jantina:</b> {resp_gender_val} <br>
                                 <b>Pekerjaan:</b> {resp_occ_val} | <b>Bahagian:</b> {resp_dist_val}
                             </div>
-                            <div style="font-size: 1rem; font-weight: bold; margin-top: 10px; color:#ffd700;">
+                            <div style="font-size: 1rem; font-weight: bold; margin-top: 10px; color:var(--accent);">
                                 Skor Indeks STTB: {formatted_sttb_val} ({resp_level_val})
                             </div>
                         </div>
@@ -2352,13 +828,13 @@ elif page == "Admin Panel":
             
             if lang == "Bahasa Melayu":
                 st.markdown("""
-                <div class="glass-card" style="border-left: 3px solid #FCD116;">
+                <div class="glass-card" style="border-left: 3px solid var(--gold);">
                     <p><b>Muat Naik Data Tinjauan Google Form:</b> Jika anda mengumpul data menggunakan Google Form luar, anda boleh mengimport entri di sini. Pemuat menyokong pemetaan lajur automatik atau manual untuk disesuaikan dengan soalan mini-tinjauan anda.</p>
                 </div>
                 """, unsafe_allow_html=True)
             else:
                 st.markdown("""
-                <div class="glass-card" style="border-left: 3px solid #FCD116;">
+                <div class="glass-card" style="border-left: 3px solid var(--gold);">
                     <p><b>Upload Google Form Survey Data:</b> If you collected responses via an external Google Form, you can import them here. The loader supports automatic detection or manual column mapping for the 15 mini-survey questions.</p>
                 </div>
                 """, unsafe_allow_html=True)
@@ -2673,7 +1149,4 @@ elif page == "Admin Panel":
 # ---------------------------------------------------------
 # 5. PERMANENT CENTRALIZED PAGE FOOTER
 # ---------------------------------------------------------
-st.markdown("---")
-footer_text = "Barometer Kepercayaan Teknologi Sarawak © 2026." if lang == "Bahasa Melayu" else "Sarawak Tech-Trust Barometer © 2026."
-st.markdown(f"<div style='text-align: center; color: var(--text-dim); font-size: 0.85rem; padding: 25px 0 10px 0;'>{footer_text}</div>", unsafe_allow_html=True)
-
+resident.footer()

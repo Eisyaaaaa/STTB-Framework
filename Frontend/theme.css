@@ -1,0 +1,148 @@
+:root {
+  --page: #fafaf7;
+  --surface: #fff;
+  --text-main: #172f35;
+  --text-muted: #476063;
+  --text-dim: #51686b;
+  --accent: #0f625d;
+  --button: #0f625d;
+  --button-hover: #094d48;
+  --button-text: #fff;
+  --mint: #e5f2ed;
+  --line: #c8d9d4;
+  --gold: #d9a541;
+  --ochre: #805910;
+  --warning: #aa382f;
+}
+:root:has(.sttb-dark) {
+  --page: #112729;
+  --surface: #193638;
+  --text-main: #f4f8f5;
+  --text-muted: #c1d7d2;
+  --text-dim: #aec6c0;
+  --accent: #98daca;
+  --button: #98daca;
+  --button-hover: #b6ecde;
+  --button-text: #123b37;
+  --mint: #244945;
+  --line: #40605d;
+  --ochre: #edc479;
+  --warning: #ffac9f;
+}
+.stApp, [data-testid="stHeader"] { background: var(--page); color: var(--text-main); }
+[data-testid="stHeader"] { border-top: 3px solid var(--gold); }
+[data-testid="stDecoration"] { background: var(--gold); }
+[data-testid="stSidebar"], [data-testid="stExpander"] details {
+  color: var(--text-main); background: var(--surface); border-color: var(--line);
+}
+[data-testid="stMarkdownContainer"], [data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p, [data-testid="stCaptionContainer"] {
+  color: inherit;
+}
+[data-testid="stMainBlockContainer"] { padding-top: 4rem; }
+.stApp :is(h1,h2,h3,h4) { color: var(--text-main); }
+.stApp a { color: var(--accent); }
+.glass-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgb(18 61 55 / 5%);
+}
+.glass-card { color: var(--text-main); padding: 24px; margin-bottom: 20px; }
+.glass-header {
+  background: var(--mint); border-left: 5px solid var(--gold);
+  border-radius: 4px 14px 14px 4px; padding: 20px 26px; margin-bottom: 20px;
+}
+.glass-header h1 { color: var(--accent); margin: 0; padding-top: 0; }
+.subtitle { color: var(--text-muted); }
+.metric-value { color: var(--accent); font-size: 2.8rem; font-weight: 800; margin: 5px 0; }
+.metric-label { color: var(--text-muted); font-size: .9rem; text-transform: uppercase; letter-spacing: .07em; }
+.stApp :is(.stButton,.stDownloadButton,.stFormSubmitButton) button {
+  background: var(--button); color: var(--button-text); border: 1px solid var(--button);
+  border-radius: 9px; font-weight: 600;
+}
+.stApp :is(.stButton,.stDownloadButton,.stFormSubmitButton) button:hover {
+  background: var(--button-hover); color: var(--button-text);
+}
+.stApp button:focus-visible, .stApp a:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 3px;
+}
+.stApp [role="radiogroup"] label { color: var(--text-main); padding: 4px 8px; border-radius: 7px; }
+.stApp [role="radiogroup"] label:has(input:checked) {
+  background: var(--mint); box-shadow: inset 0 0 0 1px var(--accent);
+}
+.stApp [role="radiogroup"] label:has(input:checked) > div:first-child { background: var(--button); }
+.stApp [data-baseweb="select"] > div, .stApp textarea, .stApp input:not([type=radio]):not([type=checkbox]) {
+  background: var(--surface); color: var(--text-main); border-color: var(--line);
+}
+.stApp [data-baseweb="select"] svg { fill: var(--text-muted); }
+.stApp [data-baseweb="tag"] { background: var(--button); color: var(--button-text); }
+
+[data-testid="stMainBlockContainer"] { max-width: 1100px; padding: 2.1rem 3rem 2.4rem; }
+[data-testid="stHeader"] { display: none; }
+.stApp { border-top: 3px solid var(--gold); }
+[data-testid="stToolbar"] { background: var(--page); }
+.st-key-resident_nav {
+  min-height: 76px; align-items: center; gap: .8rem; border-bottom: 1px solid var(--line);
+  margin-bottom: clamp(1.2rem, 3.5vw, 3.2rem);
+}
+.st-key-resident_nav [data-testid="stElementContainer"]:has(.wordmark) { flex: 1 1 0; width: auto; min-width: 90px; }
+.wordmark { display: flex; align-items: center; gap: 12px; color: var(--text-main); font-size: 1.55rem; font-weight: 750; }
+.wordmark img { height: 38px; width: 38px; border-radius: 4px; }
+.stApp .st-key-resident_nav .stButton button, .stApp .stButton button[kind="tertiary"] {
+  background: transparent; color: var(--accent); box-shadow: none; border: 0;
+  padding: .35rem .15rem; min-height: 40px; border-radius: 2px; font-weight: 600;
+}
+.stApp .st-key-resident_nav .stButton button[kind="primary"] { box-shadow: inset 0 -3px var(--gold); }
+.stApp .stButton button[kind="tertiary"]:hover { color: var(--accent); text-decoration: underline; }
+.st-key-resident_home { margin: 1rem 0 2.8rem; }
+.st-key-resident_home .project-name { color: var(--accent); font-weight: 650; margin: 0; font-size: 1.05rem; }
+.stApp .resident-title { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; color: var(--text-main);
+  font-size: clamp(2.15rem,4.7vw,3.9rem); letter-spacing: -.035em; line-height: 1.12; padding: 0; margin: 0; text-wrap: balance; }
+.resident-intro { color: var(--text-main); max-width: 50ch; line-height: 1.65; font-size: 1.1rem; margin: .55rem 0 .75rem; }
+.st-key-before_you_start { background: var(--mint); padding: 1.65rem 1.65rem 1.25rem; border-radius: 14px; }
+.st-key-before_you_start h3 { padding: 0; font-size: 1.55rem; }
+.st-key-before_you_start [data-testid="stExpander"] details { background: transparent; border: 0; }
+.st-key-before_you_start details summary { color: var(--accent); font-weight: 600; padding-left: 0; }
+.st-key-framework_overview { margin-top: clamp(1.8rem, 4vw, 3.5rem); border-top: 1px solid var(--line); padding-top: 1.6rem; }
+.st-key-framework_overview h3, .st-key-reading_results h3 {
+  font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.55rem, 3vw, 2.1rem);
+  font-weight: 400; line-height: 1.2; padding: 0;
+}
+.st-key-framework_overview p, .st-key-reading_results p { max-width: 76ch; line-height: 1.65; }
+.pillar-guide { margin: .35rem 0 0; }
+.pillar-guide > div {
+  display: grid; grid-template-columns: minmax(13rem, 1fr) 2fr; gap: 1.4rem;
+  border-top: 1px solid var(--line); padding: .95rem 0;
+}
+.pillar-guide dt { color: var(--accent); font-weight: 650; }
+.pillar-guide dd { margin: 0; color: var(--text-main); line-height: 1.55; }
+.st-key-reading_results { margin-top: 1.4rem; border-left: 3px solid var(--gold); padding-left: 1.25rem; }
+@media (max-width: 640px) {
+  .pillar-guide > div { grid-template-columns: 1fr; gap: .25rem; }
+}
+.st-key-resident_footer { border-top: 1px solid var(--line); margin-top: 2.8rem; padding: 1rem 0 0; gap: 1.4rem; }
+.stApp .st-key-resident_footer .stButton button { font-size: .9rem; font-weight: 500; }
+.st-key-resident_question { max-width: 620px; margin: 0 auto; }
+.stApp .st-key-resident_question .resident-title { font-size: clamp(1.7rem,3vw,2.5rem); margin-top: .8rem; }
+.st-key-resident_question .progress-label { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; color: var(--text-dim); font-size: .89rem; }
+.progress-label strong { color: var(--accent); font-size: 1rem; }
+.topic-track { display: flex; gap: .35rem; margin: .7rem 0 .9rem; }
+.topic-track span { height: 5px; border-radius: 3px; flex: 1; background: var(--line); }
+.topic-track .reached { background: var(--accent); }
+.topic-name { color: var(--text-dim); font-size: .94rem; margin: 0; }
+.st-key-resident_question [role="radiogroup"] { gap: .45rem; }
+.stApp .st-key-resident_question [role="radiogroup"] label { width: 100%; min-height: 46px; margin: 0;
+  padding: .55rem 1rem; background: var(--surface); border: 1px solid var(--line); cursor: pointer; box-sizing: border-box; }
+.stApp .st-key-resident_question [role="radiogroup"] label:has(input:checked) { background: var(--mint); border-color: var(--accent); }
+.st-key-resident_question [data-testid="stWidgetLabel"] p { font-size: 1rem; margin: .4rem 0 .6rem; }
+.stApp .stButton button[kind="primary"]:not(:disabled) { min-height: 46px; }
+.stApp .stButton button:disabled { background: var(--mint); border-color: var(--line); color: var(--text-dim); }
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] { padding: 1.3rem 1.35rem 1.8rem; }
+  .st-key-resident_nav { margin-bottom: 1.1rem; flex-wrap: nowrap; gap: .6rem; }
+  .st-key-resident_home { margin: .35rem 0; }
+  .st-key-resident_home [data-testid="stHorizontalBlock"] { gap: 1.5rem; }
+  .st-key-before_you_start { padding: 1.1rem; }
+  .st-key-resident_footer { gap: .8rem; margin-top: 1.8rem; }
+}

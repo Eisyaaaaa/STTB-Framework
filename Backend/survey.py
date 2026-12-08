@@ -182,6 +182,7 @@ QUESTIONS = [
     {"code": "DI3.2", "pillar": "P5", "variable": "V5.3", "question": "I feel that digital platforms in Sarawak are designed with consideration for users of varying digital literacy levels."},
     {"code": "DI3.3", "pillar": "P5", "variable": "V5.3", "question": "I trust that the principle of Adl (justice and fairness) guides the equitable distribution of digital services across all communities in Sarawak."},
     {"code": "DI3.4", "pillar": "P5", "variable": "V5.3", "question": "I believe that no Sarawakian should be excluded from the benefits of digital transformation due to their location, age, ability, or income."},
+    {"code": "DI3.5", "pillar": "P5", "variable": "V5.3", "question": "Overall, I am satisfied that Sarawak's digital initiatives genuinely aim to leave no community behind."},
 ]
 
 

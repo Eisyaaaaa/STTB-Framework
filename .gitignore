@@ -10,7 +10,12 @@
 !Frontend/sttb_rapid_survey.pdf
 !Frontend/sttb_gold_qr.png
 !Backend/survey.py
+!Backend/api.py
 !Backend/generate_pdf.py
 !requirements.txt
 !.gitignore
 !README.md
+
+!Frontend/theme.css
+!.streamlit/config.toml
+!Frontend/resident.py
