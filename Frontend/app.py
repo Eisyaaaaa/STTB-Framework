@@ -1144,9 +1144,3 @@ elif page == "Admin Panel":
                     use_container_width=True,
                     key="download_audit_logs_btn"
                 )
-
-
-# ---------------------------------------------------------
-# 5. PERMANENT CENTRALIZED PAGE FOOTER
-# ---------------------------------------------------------
-resident.footer()

@@ -9,6 +9,7 @@
 !Frontend/app.py
 !Frontend/sttb_rapid_survey.pdf
 !Frontend/sttb_gold_qr.png
+!Frontend/sttb_hornbill_logo.png
 !Backend/survey.py
 !Backend/api.py
 !Backend/generate_pdf.py

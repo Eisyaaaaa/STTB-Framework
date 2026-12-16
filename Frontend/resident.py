@@ -15,6 +15,10 @@ INSTRUMENT = "STTB-FYP1-75"
 PILLARS_MS = ["Ketelusan & Kebolehcapaian", "Etika & Tanggungjawab", "Privasi & Kawalan",
               "Keselamatan & Kebolehpercayaan", "Inklusi Digital & Kesaksamaan"]
 SCORE_COLUMNS = ["ps1_transparency", "ps2_ethics", "ps3_privacy", "ps4_security", "ps5_inclusion"]
+PILLAR_STEPS = {
+    pillar: [step for step, question in enumerate(survey.QUESTIONS) if question["pillar"] == pillar]
+    for pillar in survey.SURVEY_METADATA["pillars"]
+}
 
 
 def tr(en, ms):
@@ -40,23 +44,36 @@ def names():
 
 def navigation():
     with st.container(key="resident_nav", horizontal=True, vertical_alignment="center"):
-        logo = base64.b64encode((ASSETS / "sttb_official_logo.png").read_bytes()).decode()
-        st.html(f'<div class="wordmark"><img alt="" src="data:image/png;base64,{logo}">STTB</div>')
+        logo = base64.b64encode((ASSETS / "sttb_hornbill_logo.png").read_bytes()).decode()
+        st.html(
+            f'<div class="wordmark"><img alt="Sarawak Tech-Trust Barometer" '
+            f'width="960" height="327" src="data:image/png;base64,{logo}"></div>'
+        )
         for label, lang in [("EN", "English"), ("Bahasa Melayu", "Bahasa Melayu")]:
             st.button(label, type="primary" if st.session_state.language == lang else "tertiary",
                       key="language_" + lang, on_click=st.session_state.__setitem__, args=("language", lang))
 
 
-def footer():
-    with st.container(key="resident_footer", horizontal=True, vertical_alignment="center"):
-        for label, page in [(tr("Home", "Utama"), "Home"), (tr("Results", "Keputusan"), "Dashboard"),
-                            (tr("About the study", "Tentang kajian"), "About"), (tr("Help", "Bantuan"), "Help / Feedback")]:
-            link(label, page, "footer_" + page)
-        if st.session_state.admin_mode:
-            link("Admin", "Admin Panel", "footer_admin")
-        night = st.session_state.theme_mode == "Dark Mode"
+    state = st.session_state
+    current_page = "Dashboard" if state.page == "Welcome & Overview" else state.page
+    pages = [
+        ("home", "Home", tr("Home", "Utama")),
+        ("survey", "Public Survey Form", tr("Survey", "Tinjauan")),
+        ("results", "Dashboard", tr("Results", "Keputusan")),
+        ("about", "About", tr("About the study", "Tentang kajian")),
+        ("help", "Help / Feedback", tr("Help", "Bantuan")),
+    ]
+    if state.admin_mode:
+        pages.append(("admin", "Admin Panel", "Admin"))
+    with st.container(key="resident_pages", horizontal=True, vertical_alignment="center"):
+        for key, page, label in pages:
+            active = page == current_page
+            st.button(label, key=f"nav_{key}", type="primary" if active else "tertiary",
+                      help=tr("Current page", "Halaman semasa") if active else None,
+                      on_click=go, args=(page,))
+        night = state.theme_mode == "Dark Mode"
         st.button(tr("Light mode", "Mod cerah") if night else tr("Dark mode", "Mod gelap"), key="theme_toggle_btn",
-                  type="tertiary", on_click=st.session_state.__setitem__,
+                  type="tertiary", on_click=state.__setitem__,
                   args=("theme_mode", "Light Mode" if night else "Dark Mode"))
 
 
@@ -77,10 +94,12 @@ def home():
             title(tr("How much do you trust digital services in Sarawak?",
                      "Sejauh manakah anda mempercayai perkhidmatan digital di Sarawak?"))
             st.html('<p class="resident-intro">' + tr(
-                "STTB is a University of Technology Sarawak research project. It asks residents what gives them confidence "
-                "and what makes them hesitate when they use digital services, from paying a bill to applying for a permit.",
-                "STTB ialah projek penyelidikan University of Technology Sarawak. Kajian ini bertanya tentang perkara yang "
-                "meyakinkan atau meragukan penduduk apabila menggunakan perkhidmatan digital, seperti membayar bil atau memohon permit."
+                "The Sarawak Tech-Trust Barometer is my final-year project at the University of Technology Sarawak. "
+                "I built it because I care about how Sarawak’s shift to digital services affects everyday life. "
+                "I want to hear what gives you confidence and what makes you hesitate when you pay a bill or apply for a permit online.",
+                "Sarawak Tech-Trust Barometer ialah projek tahun akhir saya di University of Technology Sarawak. "
+                "Saya membangunkannya kerana saya mengambil berat tentang kesan peralihan digital terhadap kehidupan harian penduduk Sarawak. "
+                "Saya ingin tahu perkara yang membuatkan anda yakin atau ragu-ragu apabila membayar bil atau memohon permit dalam talian."
             ) + '</p>')
             in_progress = bool(st.session_state.get("resident_answers"))
             if st.session_state.get("resident_result"):
@@ -176,8 +195,32 @@ def edit_answer(step):
     move(step)
 
 
-def continue_question(step):
-    move(len(survey.QUESTIONS) if st.session_state.pop("reviewing_answer", False) else step + 1)
+def continue_question(next_step):
+    move(len(survey.QUESTIONS) if st.session_state.pop("reviewing_answer", False) else next_step)
+
+
+def choose_pillar(answers):
+    total = len(survey.QUESTIONS)
+    link(tr("‹  Home", "‹  Utama"), "Home", "survey_home")
+    title(tr("Choose a pillar to answer", "Pilih tonggak untuk dijawab"))
+    st.write(tr("Start with any pillar and switch between them as you go.",
+                "Mulakan dengan mana-mana tonggak dan beralih antara tonggak bila-bila masa."))
+    st.progress(len(answers) / total, text=tr(f"{len(answers)} of {total} answered",
+                                             f"{len(answers)} daripada {total} dijawab"))
+    with st.container(key="survey_pillar_choices"):
+        for (pillar, steps), name in zip(PILLAR_STEPS.items(), names()):
+            remaining = [step for step in steps if survey.QUESTIONS[step]["code"] not in answers]
+            answered = len(steps) - len(remaining)
+            progress = tr(f"{answered} of {len(steps)} answered",
+                          f"{answered} daripada {len(steps)} dijawab")
+            st.button(f"**{name}**\n\n{progress}", key=f"choose_{pillar}", width="stretch",
+                      on_click=move, args=(remaining[0] if remaining else steps[0],))
+    st.button(tr("Review and submit  →", "Semak dan hantar  →"), key="review_survey",
+              type="primary", width="stretch", disabled=len(answers) < total,
+              on_click=move, args=(total,))
+    if len(answers) < total:
+        st.caption(tr("Answer all five pillars to review and submit.",
+                      "Jawab soalan bagi kelima-lima tonggak sebelum menyemak dan menghantar."))
 
 
 def show_score(result):
@@ -193,29 +236,37 @@ def show_score(result):
 def questionnaire(divisions, save):
     state = st.session_state
     answers = state.setdefault("resident_answers", {})
-    step = state.setdefault("resident_step", 0)
+    step = state.get("resident_step")
     total = len(survey.QUESTIONS)
     with st.container(key="resident_question"):
         if state.get("resident_result"):
             show_score(state.resident_result)
             return
-        if state.get("reviewing_answer"):
-            st.button(tr("‹  Back to review", "‹  Kembali ke semakan"), type="tertiary", key="survey_back", on_click=continue_question, args=(step,))
-        elif step:
-            st.button(tr("‹  Back", "‹  Kembali"), type="tertiary", key="survey_back", on_click=move, args=(step-1,))
-        else:
-            link(tr("‹  Back", "‹  Kembali"), "Home", "survey_back")
+        if step is None:
+            choose_pillar(answers)
+            return
+        if not state.get("reviewing_answer"):
+            st.button(tr("‹  All pillars", "‹  Semua tonggak"), type="tertiary", key="all_pillars",
+                      on_click=move, args=(None,))
         if step == total:
             review(answers, divisions, save)
             return
         q = survey.QUESTIONS[step]
         code = q["code"]
-        topic = list(survey.SURVEY_METADATA["pillars"]).index(q["pillar"])
-        segments = ''.join('<span class="reached"></span>' if i <= topic else '<span></span>' for i in range(5))
-        st.html(f'<div class="progress-label"><strong>{tr("Topic", "Topik")} {topic+1} {tr("of", "daripada")} 5</strong>'
-                f'<span>{len(answers)} {tr("of 75 answered", "daripada 75 dijawab")}</span></div>'
-                f'<div class="topic-track" aria-hidden="true">{segments}</div>'
-                f'<p class="topic-name">{escape(names()[topic])}</p>')
+        steps = PILLAR_STEPS[q["pillar"]]
+        position = steps.index(step)
+        next_step = steps[position + 1] if position + 1 < len(steps) else None
+        pillar_name = names()[list(PILLAR_STEPS).index(q["pillar"])]
+        if state.get("reviewing_answer"):
+            st.button(tr("‹  Back to review", "‹  Kembali ke semakan"), type="tertiary", key="survey_back",
+                      on_click=continue_question, args=(None,))
+        elif position:
+            st.button(tr("‹  Previous question", "‹  Soalan sebelumnya"), type="tertiary",
+                      key="survey_back", on_click=move, args=(steps[position - 1],))
+        question_position = tr(f"Question {position + 1} of {len(steps)}",
+                               f"Soalan {position + 1} daripada {len(steps)}")
+        st.html(f'<div class="progress-label"><strong>{escape(pillar_name)}</strong>'
+                f'<span>{question_position}</span></div>')
         title(tr(q["question"], survey.QUESTIONS_BM[code]))
         labels = tr(["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"],
                     ["Sangat tidak setuju", "Tidak setuju", "Neutral", "Setuju", "Sangat setuju"])
@@ -223,8 +274,13 @@ def questionnaire(divisions, save):
         value = st.radio(tr("How much do you agree?", "Sejauh manakah anda bersetuju?"), range(1, 6),
                          width="stretch", index=answers[code]-1 if code in answers else None,
                          format_func=lambda v: labels[v-1], key=key, on_change=remember_answer, args=(code,key))
-        st.button(tr("Continue  →", "Teruskan  →"), key="survey_next", type="primary", width="stretch",
-                  disabled=value is None, on_click=continue_question, args=(step,))
+        next_label = tr("Continue  →", "Teruskan  →")
+        if state.get("reviewing_answer"):
+            next_label = tr("Save and return to review  →", "Simpan dan kembali ke semakan  →")
+        elif next_step is None:
+            next_label = tr("Back to all pillars  →", "Kembali ke semua tonggak  →")
+        st.button(next_label, key="survey_next", type="primary", width="stretch",
+                  disabled=value is None, on_click=continue_question, args=(next_step,))
 
 
 def remember_detail(field,key):
