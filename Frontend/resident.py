@@ -1,5 +1,6 @@
 """Resident-facing pages for the STTB survey."""
 import base64
+import os
 from html import escape
 from pathlib import Path
 
@@ -12,6 +13,9 @@ import survey
 
 ASSETS = Path(__file__).parent
 INSTRUMENT = "STTB-FYP1-75"
+RAPID_INSTRUMENT = "STTB-RAPID-15"
+# The hosted demo has no lasting storage, so nothing a visitor submits is kept.
+DEMO = os.environ.get("STTB_DEMO") == "1"
 PILLARS_MS = ["Ketelusan & Kebolehcapaian", "Etika & Tanggungjawab", "Privasi & Kawalan",
               "Keselamatan & Kebolehpercayaan", "Inklusi Digital & Kesaksamaan"]
 SCORE_COLUMNS = ["ps1_transparency", "ps2_ethics", "ps3_privacy", "ps4_security", "ps5_inclusion"]
@@ -77,7 +81,17 @@ def navigation():
                   args=("theme_mode", "Light Mode" if night else "Dark Mode"))
 
 
+def demo_notice():
+    if DEMO:
+        st.info(tr("Demo version: you can try the survey, but answers and feedback are not saved.",
+                   "Versi demo: anda boleh mencuba tinjauan, tetapi jawapan dan maklum balas tidak disimpan."))
+
+
 def data_use():
+    if DEMO:
+        st.write(tr("This is a demo. Your answers are used to show your score and are not saved.",
+                    "Ini ialah demo. Jawapan anda digunakan untuk memaparkan skor dan tidak disimpan."))
+        return
     st.write(tr("The study stores your survey choices with your age group, gender, occupation and division. "
                 "These help researchers compare experiences across groups. The survey asks for no name or contact details.",
                 "Kajian menyimpan jawapan anda bersama kumpulan umur, jantina, pekerjaan dan bahagian anda. "
@@ -225,7 +239,8 @@ def choose_pillar(answers):
 
 def show_score(result):
     title(tr("Thank you for taking part", "Terima kasih atas penyertaan anda"))
-    st.write(tr("Your responses have been saved.", "Jawapan anda telah disimpan."))
+    st.write(tr("This is a demo, so your responses were not saved.", "Ini ialah demo, jadi jawapan anda tidak disimpan.") if DEMO
+             else tr("Your responses have been saved.", "Jawapan anda telah disimpan."))
     st.metric(tr("Your overall score", "Skor keseluruhan anda"), f"{result['sttb_index']:.2f} / 100")
     st.caption(tr("Original 75-item survey", "Tinjauan asal 75 item"))
     for name, score in zip(names(), result["pillar_scores"].values()):
@@ -338,6 +353,8 @@ def results(conn, divisions):
     def version_label(v):
         if v == INSTRUMENT:
             return tr("Original 75-item survey","Tinjauan asal 75 item")
+        if v == RAPID_INSTRUMENT:
+            return tr("Rapid 15-item survey","Tinjauan ringkas 15 item")
         if v == "unknown":
             return tr("Earlier records · version unrecorded","Rekod terdahulu · versi tidak direkodkan")
         return v

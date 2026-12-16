@@ -5,6 +5,9 @@ import sqlite3
 from datetime import datetime, timedelta
 import sys
 import os
+import json
+import hmac
+from html import escape
 from pathlib import Path
 
 # Dynamic path resolution to import Backend/survey.py and Backend/api.py
@@ -32,7 +35,7 @@ st.html(f'<style>{stylesheet}</style><span hidden class="sttb-{theme_name}"></sp
 # ---------------------------------------------------------
 # 2. PDPA-COMPLIANT DATABASE ARCHITECTURE (SQLite)
 # ---------------------------------------------------------
-DB_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Backend', 'sttb.db'))
+DB_FILE = os.environ.get("STTB_DB") or os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Backend', 'sttb.db'))
 
 def get_db_connection():
     conn = sqlite3.connect(DB_FILE)
@@ -248,6 +251,8 @@ def save_survey_submission(demographics, answers):
     if set(answers) != required or any(type(v) is not int or not 1 <= v <= 5 for v in answers.values()):
         st.error(resident.tr("Answer all 75 questions before submitting.", "Jawab semua 75 soalan sebelum menghantar."))
         return None
+    if resident.DEMO:
+        return survey.calculate_sttb_index(answers)
     conn = get_db_connection()
     cursor = conn.cursor()
     
@@ -342,6 +347,7 @@ if st.session_state.get("language") == "Bahasa Malaysia":
 
 lang = st.session_state.language
 resident.navigation()
+resident.demo_notice()
 page = st.session_state.page
 
 if page == "Home":
@@ -417,16 +423,19 @@ elif page == "Help / Feedback":
             err_msg = "Sila isi kedua-dua ruangan Subjek dan Penerangan sebelum menyerahkan." if lang == "Bahasa Melayu" else "Please fill in both the Subject and Description fields before submitting."
             st.error(err_msg)
         else:
-            conn = get_db_connection()
-            cursor = conn.cursor()
-            cursor.execute("""
-            INSERT INTO system_feedback (user_role, category, subject, description, satisfaction)
-            VALUES (?, ?, ?, ?, ?)
-            """, (user_role, category, subject, description, satisfaction))
-            conn.commit()
-            conn.close()
-            succ_msg = "Maklum balas tanpa nama anda telah selamat dihantar! Terima kasih kerana membantu kami menambah baik Barometer Kepercayaan Teknologi Sarawak." if lang == "Bahasa Melayu" else "Your anonymous feedback has been safely submitted! Thank you for helping us improve the Sarawak Tech-Trust Barometer."
-            st.success(succ_msg)
+            if resident.DEMO:
+                st.info(resident.tr("This is a demo, so your feedback was not saved.", "Ini ialah demo, jadi maklum balas anda tidak disimpan."))
+            else:
+                conn = get_db_connection()
+                cursor = conn.cursor()
+                cursor.execute("""
+                INSERT INTO system_feedback (user_role, category, subject, description, satisfaction)
+                VALUES (?, ?, ?, ?, ?)
+                """, (user_role, category, subject, description, satisfaction))
+                conn.commit()
+                conn.close()
+                succ_msg = "Maklum balas tanpa nama anda telah selamat dihantar! Terima kasih kerana membantu kami menambah baik Barometer Kepercayaan Teknologi Sarawak." if lang == "Bahasa Melayu" else "Your anonymous feedback has been safely submitted! Thank you for helping us improve the Sarawak Tech-Trust Barometer."
+                st.success(succ_msg)
             st.balloons()
 
 
@@ -447,7 +456,8 @@ elif page == "Admin Panel":
     with col_p2:
         admin_pwd = st.text_input(pwd_lbl, type="password", placeholder=pwd_placeholder, key="admin_pwd_gate")
         
-    if admin_pwd != "uts2026" and admin_pwd != "admin123":
+    admin_secret = os.environ.get("ADMIN_PASSWORD", "")
+    if not admin_secret or not hmac.compare_digest(admin_pwd.encode(), admin_secret.encode()):
         if admin_pwd != "":
             st.error("Kata laluan tidak sah! Akses ditolak." if lang == "Bahasa Melayu" else "Invalid password! Access denied.")
         else:
@@ -459,7 +469,6 @@ elif page == "Admin Panel":
             <div class="glass-card" style="text-align: center; border-color: var(--line);">
                 <h4 style="color: var(--accent);">Akses Terperingkat Maklum Balas Civik</h4>
                 <p style="font-size: 0.9rem;">Halaman ini bertujuan untuk digunakan oleh ahli fakulti UTS, penyelidik universiti, dan auditor ekonomi digital Sarawak bagi memeriksa aduan teknikal sistem, pengesahan statistik data, dan cadangan penyelarasan kerangka sosiologi.</p>
-                <p style="font-size: 0.8rem; color: var(--text-dim);">Petunjuk: Gunakan kata laluan akademik <b>uts2026</b> untuk log masuk.</p>
             </div>
             """, unsafe_allow_html=True)
         else:
@@ -467,7 +476,6 @@ elif page == "Admin Panel":
             <div class="glass-card" style="text-align: center; border-color: var(--line);">
                 <h4 style="color: var(--accent);">Classified Civic Feedback Access</h4>
                 <p style="font-size: 0.9rem;">This page is intended for UTS academic faculty members, university researchers, and Sarawak digital economy auditors to inspect technical system complaints, data accuracy verifications, and theoretical framework alignments.</p>
-                <p style="font-size: 0.8rem; color: var(--text-dim);">Tip: Use the academic password <b>uts2026</b> to log in.</p>
             </div>
             """, unsafe_allow_html=True)
     else:
@@ -602,14 +610,14 @@ elif page == "Admin Panel":
                         # Display clean card
                         st.markdown(f"""
                         <div class="glass-card" style="border-left: 5px solid var(--gold);">
-                            <h4 style="margin: 0 0 5px 0; color: var(--accent);">{record['subject']}</h4>
+                            <h4 style="margin: 0 0 5px 0; color: var(--accent);">{escape(str(record['subject']))}</h4>
                             <div style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 15px;">
-                                ID: #{record['id']} | {record['submitted_at']} <br>
-                                <b>Peranan:</b> {record['user_role']} <br>
-                                <b>Kategori:</b> {record['category']}
+                                ID: #{record['id']} | {escape(str(record['submitted_at']))} <br>
+                                <b>Peranan:</b> {escape(str(record['user_role']))} <br>
+                                <b>Kategori:</b> {escape(str(record['category']))}
                             </div>
                             <p style="font-size: 0.95rem; border-top: 1px solid rgba(255,199,44,0.15); padding-top: 15px;">
-                                {record['description']}
+                                {escape(str(record['description']))}
                             </p>
                             <div style="margin-top: 15px; font-weight: bold; color: var(--accent);">
                                 Skor Penarafan Sistem: {"⭐" * record['satisfaction']} ({record['satisfaction']}/5)
@@ -679,7 +687,7 @@ elif page == "Admin Panel":
                 conn = get_db_connection()
                 cursor = conn.cursor()
                 cursor.execute("DELETE FROM respondents")
-                cursor.execute("DELETE FROM responses")
+                cursor.execute("DELETE FROM survey_responses")
                 cursor.execute("DELETE FROM computed_scores")
                 cursor.execute("CREATE TABLE IF NOT EXISTS system_config (key TEXT UNIQUE, val TEXT)")
                 cursor.execute("INSERT OR REPLACE INTO system_config (key, val) VALUES ('seeded', 'false')")
@@ -1035,7 +1043,7 @@ elif page == "Admin Panel":
                                     if q_code in mini_answers:
                                         survey_answers[q_code] = mini_answers[q_code]
                                     else:
-                                        rep_code = [c for c in variables_featured if c.startswith(q_code[:2])][0]
+                                        rep_code = [c for c in variables_featured if c.startswith(q_code[:3])][0]
                                         survey_answers[q_code] = mini_answers[rep_code]
                                         
                                 cursor.execute("""
@@ -1047,9 +1055,9 @@ elif page == "Admin Panel":
                                 results = survey.calculate_sttb_index(survey_answers)
                                 
                                 cursor.execute("""
-                                INSERT INTO survey_responses (respondent_id, responses_json)
-                                VALUES (?, ?)
-                                """, (resp_id, json.dumps(survey_answers)))
+                                INSERT INTO survey_responses (respondent_id, responses_json, instrument_version)
+                                VALUES (?, ?, ?)
+                                """, (resp_id, json.dumps(survey_answers), resident.RAPID_INSTRUMENT))
                                 
                                 cursor.execute("""
                                 INSERT INTO computed_scores (

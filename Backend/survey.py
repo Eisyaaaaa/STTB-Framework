@@ -252,7 +252,7 @@ QUESTIONS_BM = {
     
     "SR2.1": "Saya mengharapkan perkhidmatan digital di Sarawak tersedia bila-bila masa saya memerlukannya, tanpa gangguan atau terputus yang kerap.",
     "SR2.2": "Saya berpuas hati dengan ketersambungan berkelajuan tinggi dan infrastruktur yang menyokong ekosistem digital Sarawak.",
-    "SR2.3": "Saya merasa yakin bahawa saya secara peribadi mempunyai kemahiran digital yang diperlukan untuk menggunakan dan menilai perkhidmatan digital di Sarawak secara selamat.",
+    "SR2.3": "Saya yakin bahawa sistem teknologi di Sarawak dilindungi oleh tenaga yang berkelayakan dan bukan hanya oleh perisian automatik.",
     "SR2.4": "Saya percaya bahawa risiko digital di Sarawak adalah realiti semasa yang memerlukan pertahanan teknikal dan pelaburan segera.",
     "SR2.5": "Saya percaya infrastruktur digital Sarawak dapat menyokong matlamat transformasi digital keseluruhan negeri secara dipercayai.",
     

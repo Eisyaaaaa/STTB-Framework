@@ -20,3 +20,4 @@
 !Frontend/theme.css
 !.streamlit/config.toml
 !Frontend/resident.py
+!Dockerfile.vercel

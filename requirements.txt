@@ -1,6 +1,6 @@
-streamlit
-pandas
-folium
-streamlit-folium
-numpy
-plotly
+streamlit==1.55.0
+pandas==2.3.3
+folium==0.20.0
+streamlit-folium==0.26.2
+numpy==2.3.5
+plotly==6.6.0
