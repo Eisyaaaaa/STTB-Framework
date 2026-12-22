@@ -175,9 +175,9 @@ def framework_overview():
 
 def about():
     title(tr("About the study", "Tentang kajian"))
-    st.write(tr("STTB is a University of Technology Sarawak project studying how residents experience digital services. "
+    st.write(tr("STTB is a final year project of a student from the University of Technology Sarawak. "
                 "The five topics below each cover three variables, with five statements per variable.",
-                "STTB ialah projek University of Technology Sarawak yang mengkaji pengalaman penduduk menggunakan perkhidmatan digital. "
+                "STTB ialah projek tahun akhir seorang pelajar dari University of Technology Sarawak. "
                 "Lima topik ini masing-masing meliputi tiga pemboleh ubah dengan lima pernyataan bagi setiap pemboleh ubah."))
     for name, info in zip(names(), survey.SURVEY_METADATA["pillars"].values()):
         with st.expander(name):
