@@ -13,6 +13,7 @@ from pathlib import Path
 # Dynamic path resolution to import Backend/survey.py and Backend/api.py
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Backend')))
 import survey  # Import our math scoring engine
+import fyp1_data  # FYP 1 pilot responses, loaded into an empty database
 import resident
 
 # Set page configuration with a premium look
@@ -323,6 +324,11 @@ SARAWAK_DIVISIONS = {
 
 # Initialize DB
 init_db()
+_conn = get_db_connection()
+try:
+    fyp1_data.load_fyp1_data(_conn)
+finally:
+    _conn.close()
 
 # Initialize session state for navigation
 if "page" not in st.session_state:

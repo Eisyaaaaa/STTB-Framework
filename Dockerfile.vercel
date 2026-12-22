@@ -3,6 +3,6 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-# Hosted demo: a read-only snapshot of the survey data, nothing is kept.
+# Hosted demo: starts from the FYP 1 data in the code, nothing visitors submit is kept.
 ENV STTB_DEMO=1 STTB_DB=/tmp/sttb.db
-CMD ["sh", "-c", "cp Backend/sttb.db /tmp/sttb.db && exec streamlit run Frontend/app.py --server.port=${PORT:-80} --server.address=0.0.0.0 --server.headless=true --browser.gatherUsageStats=false"]
+CMD ["sh", "-c", "exec streamlit run Frontend/app.py --server.port=${PORT:-80} --server.address=0.0.0.0 --server.headless=true --browser.gatherUsageStats=false"]

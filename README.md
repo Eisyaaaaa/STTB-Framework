@@ -97,3 +97,9 @@ The UI visual design has been officially locked to the **Premium Dark Mode layou
 
 Developed as an academic R&D Final Year Project for UTS.
 **Sarawak Tech-Trust Barometer © 2026.**
+
+---
+
+## FYP 1 pilot data
+
+The 43 responses from the FYP 1 Bilingual Rapid Mini-Survey are stored in `Backend/data/fyp1_rapid_survey.csv` (demographics and the 15 answers; no names or free-text comments). When the database is empty, the app loads them automatically, so a fresh deployment starts with these results. After an admin purge they are not loaded again.

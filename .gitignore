@@ -21,3 +21,5 @@
 !.streamlit/config.toml
 !Frontend/resident.py
 !Dockerfile.vercel
+!Backend/fyp1_data.py
+!Backend/data/fyp1_rapid_survey.csv
