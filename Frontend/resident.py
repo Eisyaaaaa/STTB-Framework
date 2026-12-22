@@ -173,15 +173,120 @@ def framework_overview():
                     "Purata itu menggambarkan pengalaman peserta tinjauan. Jika belum ada respons, pengalaman penduduk di bahagian itu belum direkodkan."))
 
 
+# STTB study guide. Labels and scope follow thesis Tables 2.1 and 2.2 and Appendix A.
+# The guide is display text only. The original survey and its item IDs stay unchanged.
+STUDY_EN = {
+    "P1": (
+        "This pillar looks at how openly providers share important information and how easily you can find, understand and check it.",
+        [
+            ("Information Asymmetry", "A provider knows more about a service than you can find out or verify before making a decision."),
+            ("Digital Exclusion", "Language barriers, unclear instructions or technical terms make it difficult to get or understand information about a service."),
+            ("Concealment of Truth", "A provider leaves out important facts, such as service limitations, known problems or changes that affect you."),
+        ],
+    ),
+    "P2": (
+        "This pillar looks at whether digital services treat people fairly and whether providers take responsibility for their decisions.",
+        [
+            ("Algorithmic Bias", "An automated system makes unfair decisions, for example by treating people in similar situations differently because of their background."),
+            ("Lack of Accountability", "A provider fails to take responsibility for a problem, investigate a complaint or correct a mistake."),
+            ("Breach of Trust", "A provider breaks a promise, ignores its own policies or fails to look after users’ interests."),
+        ],
+    ),
+    "P3": (
+        "This pillar looks at the choices you have over your personal information and how well you feel a service protects your identity and records.",
+        [
+            ("Digital Resignation", "You feel you have little choice but to accept how a service collects or uses your personal information."),
+            ("Unauthorised Intrusion", "Someone accesses or shares your personal information without permission, or a service collects more information than it needs."),
+            ("Identity Theft & Data Falsification", "Someone uses your identity to impersonate you or changes your personal records without permission."),
+        ],
+    ),
+    "P4": (
+        "This pillar looks at whether you can rely on a service to work safely and accurately, stay available and recover after a disruption.",
+        [
+            ("Systemic Fragility", "A technical problem can easily disrupt the service and make it difficult to restore essential functions."),
+            ("Frequent Outages", "Repeated interruptions prevent you from using a service or finishing an online task when you need to."),
+            ("Software Integrity Gaps", "Unresolved software errors or security weaknesses can cause a service to process information incorrectly or operate unsafely."),
+        ],
+    ),
+    "P5": (
+        "This pillar looks at whether people across Sarawak have a fair opportunity to use digital services, wherever they live and whatever their abilities or experience.",
+        [
+            ("Geographic Coverage", "How easily people in urban, rural and remote communities can get a reliable internet connection and access online services."),
+            ("Digital Literacy Support", "The guidance, training and practical help people can get to use digital services safely and confidently."),
+            ("Inclusivity for Marginalised Groups", "How well services meet the needs of older adults, people with disabilities and people with limited digital skills or internet access."),
+        ],
+    ),
+}
+
+STUDY_MS = {
+    "P1": (
+        "Tonggak ini menilai sejauh mana penyedia perkhidmatan berkongsi maklumat penting secara terbuka dan betapa mudahnya anda mencari, memahami dan menyemak maklumat itu.",
+        [
+            ("Ketidakseimbangan Maklumat", "Penyedia perkhidmatan mengetahui perkara penting yang sukar anda ketahui atau sahkan sebelum membuat keputusan."),
+            ("Peminggiran Digital", "Halangan bahasa, arahan yang kurang jelas atau istilah teknikal menyukarkan anda mendapatkan atau memahami maklumat tentang perkhidmatan."),
+            ("Penyembunyian Kebenaran", "Penyedia perkhidmatan tidak mendedahkan perkara penting seperti batasan perkhidmatan, masalah yang diketahui atau perubahan yang menjejaskan anda."),
+        ],
+    ),
+    "P2": (
+        "Tonggak ini menilai sama ada perkhidmatan digital melayan pengguna secara adil dan sama ada penyedia perkhidmatan bertanggungjawab atas keputusan mereka.",
+        [
+            ("Bias Algoritma", "Sistem automatik membuat keputusan yang tidak adil, misalnya dengan memberi layanan berbeza kepada orang dalam keadaan yang serupa kerana latar belakang mereka."),
+            ("Kurang Akauntabiliti", "Penyedia perkhidmatan gagal mengambil tanggungjawab atas sesuatu masalah, menyiasat aduan atau membetulkan kesilapan."),
+            ("Pelanggaran Amanah", "Penyedia perkhidmatan memungkiri janji, mengabaikan dasar sendiri atau mengetepikan kepentingan pengguna."),
+        ],
+    ),
+    "P3": (
+        "Tonggak ini menilai pilihan anda dalam mengawal penggunaan maklumat peribadi serta keyakinan anda terhadap perlindungan identiti dan rekod anda.",
+        [
+            ("Sikap Pasrah terhadap Privasi Digital", "Anda berasa tiada pilihan selain menerima cara perkhidmatan digital mengumpul atau menggunakan maklumat peribadi anda."),
+            ("Pencerobohan Tanpa Kebenaran", "Seseorang mengakses atau berkongsi maklumat peribadi anda tanpa kebenaran, atau penyedia perkhidmatan mengumpul maklumat melebihi keperluannya."),
+            ("Kecurian Identiti & Pemalsuan Data", "Seseorang menggunakan identiti anda untuk menyamar sebagai anda atau mengubah rekod peribadi anda tanpa kebenaran."),
+        ],
+    ),
+    "P4": (
+        "Tonggak ini menilai keyakinan anda bahawa perkhidmatan digital berfungsi dengan selamat dan tepat, tersedia apabila diperlukan dan dapat pulih selepas gangguan.",
+        [
+            ("Kerapuhan Sistem", "Masalah teknikal mudah menjejaskan perkhidmatan dan menyukarkan pemulihan fungsi pentingnya."),
+            ("Gangguan Perkhidmatan yang Kerap", "Gangguan berulang menghalang anda daripada menggunakan perkhidmatan atau menyelesaikan urusan dalam talian apabila diperlukan."),
+            ("Kelemahan Integriti Perisian", "Ralat perisian atau kelemahan keselamatan yang belum diperbaiki boleh menyebabkan pemprosesan maklumat yang salah atau menjejaskan keselamatan perkhidmatan."),
+        ],
+    ),
+    "P5": (
+        "Tonggak ini menilai sama ada penduduk di seluruh Sarawak mempunyai peluang yang adil untuk menggunakan perkhidmatan digital tanpa mengira lokasi, keupayaan atau pengalaman.",
+        [
+            ("Liputan Geografi", "Sejauh mana penduduk di bandar, luar bandar dan pedalaman boleh mendapatkan sambungan internet yang stabil dan mengakses perkhidmatan dalam talian."),
+            ("Sokongan Literasi Digital", "Panduan, latihan dan bantuan praktikal yang tersedia untuk membantu orang ramai menggunakan perkhidmatan digital dengan selamat dan yakin."),
+            ("Keterangkuman Golongan Terpinggir", "Sejauh mana perkhidmatan memenuhi keperluan warga emas, orang kurang upaya serta mereka yang mempunyai kemahiran digital atau akses internet yang terhad."),
+        ],
+    ),
+}
+
+
+def study_intro():
+    return tr(
+        "The Sarawak Tech-Trust Barometer (STTB) is a final year project at the University of Technology Sarawak. "
+        "It explores how people in Sarawak experience and trust digital services. "
+        "The full survey covers five pillars. Each pillar has three variables, with five statements per variable and 75 statements in total.",
+        "Sarawak Tech-Trust Barometer (STTB) ialah projek tahun akhir di University of Technology Sarawak. "
+        "Kajian ini meneliti pengalaman dan kepercayaan penduduk Sarawak terhadap perkhidmatan digital. "
+        "Tinjauan penuh merangkumi lima tonggak. Setiap tonggak mempunyai tiga pemboleh ubah dengan lima pernyataan bagi setiap pemboleh ubah, menjadikan jumlah keseluruhan 75 pernyataan.",
+    )
+
+
+def study_definitions():
+    guide = tr(STUDY_EN, STUDY_MS)
+    for code, name in zip(survey.SURVEY_METADATA["pillars"], names()):
+        summary, variables = guide[code]
+        with st.expander(name):
+            st.write(summary)
+            for label, meaning in variables:
+                st.markdown(f"**{label}**  \n{meaning}")
+
+
 def about():
     title(tr("About the study", "Tentang kajian"))
-    st.write(tr("STTB is a final year project of a student from the University of Technology Sarawak. "
-                "The five topics below each cover three variables, with five statements per variable.",
-                "STTB ialah projek tahun akhir seorang pelajar dari University of Technology Sarawak. "
-                "Lima topik ini masing-masing meliputi tiga pemboleh ubah dengan lima pernyataan bagi setiap pemboleh ubah."))
-    for name, info in zip(names(), survey.SURVEY_METADATA["pillars"].values()):
-        with st.expander(name):
-            st.write(" · ".join(info["variables"].values()))
+    st.write(study_intro())
+    study_definitions()
     with st.expander(tr("How the current score is calculated", "Cara skor semasa dikira")):
         st.write(tr("The prototype averages the five responses for each variable, then averages the three variables in each pillar. "
                     "It converts the pillar means from the 1–5 scale to 0–100 and averages the five pillar scores equally.",
