@@ -109,11 +109,11 @@ def home():
                      "Sejauh manakah anda mempercayai perkhidmatan digital di Sarawak?"))
             st.html('<p class="resident-intro">' + tr(
                 "The Sarawak Tech-Trust Barometer is a final-year project at the University of Technology Sarawak. "
-                "I built it because I care about how Sarawak’s shift to digital services affects everyday life. "
-                "I want to hear what gives you confidence and what makes you hesitate when you pay a bill or apply for a permit online.",
+                "It measures how much residents trust the digital services they use every day, such as paying a bill or applying for a permit online. "
+                "Your answers show what gives people confidence and what makes them hesitate, so that digital services in Sarawak can be made more trustworthy.",
                 "Sarawak Tech-Trust Barometer ialah sebuah projek tahun akhir di University of Technology Sarawak. "
-                "Saya membangunkannya kerana saya mengambil berat tentang kesan peralihan digital terhadap kehidupan harian penduduk Sarawak. "
-                "Saya ingin tahu perkara yang membuatkan anda yakin atau ragu-ragu apabila membayar bil atau memohon permit dalam talian."
+                "Ia mengukur tahap kepercayaan penduduk terhadap perkhidmatan digital yang digunakan setiap hari, seperti membayar bil atau memohon permit dalam talian. "
+                "Jawapan anda menunjukkan perkara yang membuatkan orang yakin atau ragu-ragu, supaya perkhidmatan digital di Sarawak dapat dipercayai dengan lebih baik."
             ) + '</p>')
             in_progress = bool(st.session_state.get("resident_answers"))
             if st.session_state.get("resident_result"):
