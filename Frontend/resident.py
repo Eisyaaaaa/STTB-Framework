@@ -108,10 +108,10 @@ def home():
             title(tr("How much do you trust digital services in Sarawak?",
                      "Sejauh manakah anda mempercayai perkhidmatan digital di Sarawak?"))
             st.html('<p class="resident-intro">' + tr(
-                "The Sarawak Tech-Trust Barometer is my final-year project at the University of Technology Sarawak. "
+                "The Sarawak Tech-Trust Barometer is a final-year project at the University of Technology Sarawak. "
                 "I built it because I care about how Sarawak’s shift to digital services affects everyday life. "
                 "I want to hear what gives you confidence and what makes you hesitate when you pay a bill or apply for a permit online.",
-                "Sarawak Tech-Trust Barometer ialah projek tahun akhir saya di University of Technology Sarawak. "
+                "Sarawak Tech-Trust Barometer ialah sebuah projek tahun akhir di University of Technology Sarawak. "
                 "Saya membangunkannya kerana saya mengambil berat tentang kesan peralihan digital terhadap kehidupan harian penduduk Sarawak. "
                 "Saya ingin tahu perkara yang membuatkan anda yakin atau ragu-ragu apabila membayar bil atau memohon permit dalam talian."
             ) + '</p>')
